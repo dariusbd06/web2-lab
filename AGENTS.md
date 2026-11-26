@@ -77,38 +77,62 @@ without new evidence. A rejected proposal is added there with the reason.
 <!-- graffino-agentic:end -->
 
 ## 1. What this repo is
-`web2-lab` is a new repository for a visual web application. Purpose, target users,
-and runtime details are not defined in code yet (see `Q-001` in
-`docs/agents/OPEN-QUESTIONS.md`).
+`web2-lab` (Proiect P29) este o platformă de code review automatizat pe webhook-uri GitHub
+și portofoliu/dashboard didactic. Sistemul analizează automat calitatea codului la push/PR
+într-un mediu complet izolat (containere Docker efemere fără acces la rețea), oferă badge-uri
+SVG cache-uite, pagini publice de portofoliu pentru developeri și dashboarduri agregate cu
+semnale de risc pentru profesori.
 
 ## 2. Stack and commands
-Not configured yet (see `Q-002` and `Q-003` in `docs/agents/OPEN-QUESTIONS.md`).
+Python 3.12+ (FastAPI, SQLAlchemy, Alembic, PostgreSQL, Redis + RQ, Jinja2, HTMX, Tailwind CDN, Chart.js CDN, Docker SDK for Python, Playwright). Fără runtime Node.js pe server (D-001).
 
 ```bash
-# Ledger check (available now)
+# Ledger check
 python3 docs/agents/tools/ledger-lint.py
 
-# Install / build / run / test / lint: not run (no stack configured yet — Q-002)
-# Screenshot: not run (no UI or screenshot command configured yet — Q-003)
+# Install dependencies
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# Run database migrations
+alembic upgrade head
+
+# Run web server
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# Run background worker
+python3 -m app.worker.runner
+
+# Run tests
+pytest tests/ -v
+
+# Run linting and type checking
+ruff check app/ tests/
+mypy app/
+
+# UI Screenshot tests (Playwright)
+pytest tests/test_ui_screenshots.py
 ```
 
 ## 3. Layout
-- `.claude/` — repo-local `/plan` and `/build` skills and `planner` / `builder` agents.
-- `docs/agents/` — knowledge ledger, architecture notes, and `tools/ledger-lint.py`.
-- `docs/design/` — design guardrails, token tables, `registry.yaml`, `mocks/`, and `screens/`.
+- `.claude/` — unelte și skill-uri locale `/plan` și `/build`, agenți `planner` și `builder`.
+- `app/` — codul sursă backend FastAPI (api, auth, analyzer, db, models, templates, static, worker).
+- `docker/` — Dockerfile și scripturi pentru imaginea runner-ului efemer de analiză.
+- `docs/agents/` — knowledge ledger (decizii, pattern-uri, contracte, arhitectură, întrebări deschise).
+- `docs/design/` — guardrails design, registry.yaml, mocks HTML și screens PNG.
+- `tests/` — suite de teste automate (unit, integration, e2e, ui screenshots).
 
 ## 4. Rules for this repo
-None beyond the shared workflow above yet; add day-to-day mechanics as the stack
-is set up.
+- Niciodată nu rula cod descărcat din repository-urile utilizatorilor pe mașina gazdă; folosește exclusiv containerul Docker efemer izolat (D-002).
+- Nu stoca niciodată secrete în clar în baza de date; salvează doar tipul, fișierul, linia și hash-ul parțial (D-004).
+- Orice webhook trebuie validat prin semnătură HMAC și procesat idempotent (D-003).
 
 ## 5. Release
-Local git repository on `main` with no remote or tags yet. Release flow and
-branching strategy are open in `Q-004`. Never push, tag, or release without the
-user's go.
+Branch `main` sincronizat cu `origin/main` pe GitHub. Lansările și modificările structurale majore necesită aprobarea explicită a utilizatorului.
 
 ## 6. Definition of done
-- `python3 docs/agents/tools/ledger-lint.py` passes.
-- Tests, build, and lint/type-check pass (once configured — `Q-002`).
-- Visual changes: screenshots of every changed screen, light and dark, compared
-  with `docs/design/DESIGN.md` (once screenshot command is configured — `Q-003`).
-- New practices recorded as candidate patterns; open points recorded as Q- entries.
+- `python3 docs/agents/tools/ledger-lint.py` trece fără erori.
+- `pytest tests/ -v` trece complet.
+- `ruff check app/ tests/` trece curat.
+- Modificările de UI au capturi de ecran light și dark comparate cu specificațiile din `docs/design/DESIGN.md`.
+- Noile practici reutilizabile sunt notate ca și pattern-uri candidate, iar întrebările noi sunt înregistrate în `docs/agents/OPEN-QUESTIONS.md`.

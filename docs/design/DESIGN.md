@@ -98,34 +98,56 @@ them; a ticket with UI has a design subtask instead (team addon).
 ## Source
 - Design board: none yet (published from `mocks/`, never pulled)
 - Figma: none (regenerated on request)
-- Token source in code: none yet (see Q-002 and Q-003)
+- Token source in code: Tailwind CSS utility classes via CDN
 
 ## Tokens
 
 ### Color
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| (to be configured) | | | |
+| `bg-primary` | `#0f172a` (slate-900) | `#020617` (slate-950) | Fundal principal aplicație |
+| `bg-surface` | `#ffffff` (white) | `#1e293b` (slate-800) | Carduri, panouri, tabele |
+| `text-primary` | `#0f172a` (slate-900) | `#f8fafc` (slate-50) | Text principal |
+| `text-muted` | `#64748b` (slate-500) | `#94a3b8` (slate-400) | Text secundar / metadate |
+| `border-subtle` | `#e2e8f0` (slate-200) | `#334155` (slate-700) | Borduri carduri și tabele |
+| `status-success` | `#16a34a` (green-600) | `#22c55e` (green-500) | Teste trecute, scor excelent (A/B) |
+| `status-warning` | `#ca8a04` (yellow-600) | `#eab308` (yellow-500) | Avertismente lint, complexitate medie (C) |
+| `status-danger` | `#dc2626` (red-600) | `#ef4444` (red-500) | Eșec teste, secrete detectate, scor critic (D/F) |
+| `accent-primary` | `#2563eb` (blue-600) | `#3b82f6` (blue-500) | Butoane primare, linkuri active |
 
 ### Typography
 | Token | Family | Size / line height | Weight | Use |
 |---|---|---|---|---|
-| (to be configured) | | | | |
+| `font-sans` | Inter, system-ui, sans-serif | 1rem (16px) / 1.5 | 400 | Corp de text general |
+| `heading-xl` | Inter, system-ui, sans-serif | 1.875rem (30px) / 1.25 | 700 | Titlu pagină dashboard / portofoliu |
+| `heading-lg` | Inter, system-ui, sans-serif | 1.5rem (24px) / 1.3 | 600 | Titlu secțiune card / repo |
+| `heading-md` | Inter, system-ui, sans-serif | 1.125rem (18px) / 1.4 | 600 | Titlu sub-secțiune |
+| `code-mono` | JetBrains Mono, monospace | 0.875rem (14px) / 1.4 | 400 | Snippets cod, SHA commit, căi fișiere |
 
 ### Spacing
 | Token | Value |
 |---|---|
-| (to be configured) | |
+| `space-1` | 0.25rem (4px) |
+| `space-2` | 0.5rem (8px) |
+| `space-4` | 1rem (16px) |
+| `space-6` | 1.5rem (24px) |
+| `space-8` | 2rem (32px) |
+| `space-12` | 3rem (48px) |
 
 ### Radius, shadow, motion
 | Token | Value | Use |
 |---|---|---|
-| (to be configured) | | |
+| `rounded-card` | 0.5rem (8px) | Colțuri carduri și panouri |
+| `rounded-pill` | 9999px | Badge-uri status și tag-uri |
+| `shadow-subtle` | 0 1px 3px 0 rgb(0 0 0 / 0.1) | Carduri în repaus |
+| `transition-fast` | 150ms ease-in-out | Hover pe butoane și rânduri de tabel |
 
 ### Breakpoints / window sizes
 | Name | Min | Max |
 |---|---|---|
-| (to be configured) | | |
+| `mobile` | 320px | 639px |
+| `tablet` | 640px | 1023px |
+| `desktop` | 1024px | 1920px |
 
 ## Hard-coded values found (to migrate)
 | path:line | Value | Should be |

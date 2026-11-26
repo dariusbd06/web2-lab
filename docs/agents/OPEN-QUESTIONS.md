@@ -9,41 +9,41 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-- Q-001 · What is the purpose, domain, and target user of web2-lab?
-- Q-002 · What tech stack, package manager, and build/test commands will be used?
-- Q-003 · What UI framework and screenshot tool will be configured?
-- Q-004 · What release flow and branching strategy will be followed?
+- Q-001 · What is the purpose, domain, and target user of web2-lab? · _answered_
+- Q-002 · What tech stack, package manager, and build/test commands will be used? · _answered_
+- Q-003 · What UI framework and screenshot tool will be configured? · _answered_
+- Q-004 · What release flow and branching strategy will be followed? · _answered_
 
 ---
 
 ## Q-001 · What is the purpose, domain, and target user of web2-lab?
-- **Status:** open
+- **Status:** answered 2026-11-26
 - **Blocks:** domain modelling, core features, architecture
 - **Who answers:** user
-- **Proposed answer:** (none yet)
-- **Answer:** 
-- **Recorded as:** 
+- **Proposed answer:** P29: Code review automat pe webhook + portofoliu.
+- **Answer:** Proiectul P29 implementează un sistem de code review automat declanșat prin webhook-uri GitHub și o platformă de portofoliu/dashboard educațional. Utilizatori țintă: developeri (vizualizează rapoarte de review pe commit/PR, portofoliu public, badge-uri), profesori (dashboard de monitorizare a claselor, semnale de risc, export date) și administratori.
+- **Recorded as:** D-001, D-005
 
 ## Q-002 · What tech stack, package manager, and build/test commands will be used?
-- **Status:** open
+- **Status:** answered 2026-11-26
 - **Blocks:** installing dependencies, running tests, build scripts
 - **Who answers:** user
-- **Proposed answer:** (none yet)
-- **Answer:** 
-- **Recorded as:** 
+- **Proposed answer:** Python 3.12+, FastAPI, SQLAlchemy, Alembic, PostgreSQL, Redis + RQ, Docker SDK.
+- **Answer:** Stack exclusiv fără Node.js pe server: Python 3.12+, FastAPI, SQLAlchemy, Alembic, PostgreSQL, Redis + RQ (Redis Queue), Docker SDK for Python pentru rularea sandbox-urilor de analiză. Dependențe gestionate prin pip/uv/poetry.
+- **Recorded as:** D-001, D-002
 
 ## Q-003 · What UI framework and screenshot tool will be configured?
-- **Status:** open
+- **Status:** answered 2026-11-26
 - **Blocks:** design system implementation, automated UI screenshots
 - **Who answers:** user
-- **Proposed answer:** (none yet)
-- **Answer:** 
-- **Recorded as:** 
+- **Proposed answer:** Jinja2, HTMX, Tailwind CSS CDN, Chart.js CDN, Playwright Python.
+- **Answer:** Interfață web server-rendered bazată pe Jinja2 + HTMX + Tailwind CSS (via CDN) + Chart.js (via CDN pentru grafice de evoluție a calității codului). Capturi automate de ecran pentru verificări vizuale folosind Playwright (Python).
+- **Recorded as:** D-001
 
 ## Q-004 · What release flow and branching strategy will be followed?
-- **Status:** open
+- **Status:** answered 2026-11-26
 - **Blocks:** CI/CD and production releases
 - **Who answers:** user
-- **Proposed answer:** (none yet)
-- **Answer:** 
-- **Recorded as:** 
+- **Proposed answer:** Trunk-based sau feature branch cu PR review și teste automated.
+- **Answer:** Dezvoltare pe feature branches cu integrare prin PR-uri verificate prin teste automate; lansări pe branch-ul `main` cu aprobarea utilizatorului.
+- **Recorded as:** D-001

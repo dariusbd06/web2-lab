@@ -6,32 +6,105 @@
 <!-- graffino-agentic:end -->
 
 ## Overview
-web2-lab is in initial setup. Purpose, runtime architecture, and components will be defined once the stack is chosen (see Q-001, Q-002 in OPEN-QUESTIONS.md).
+P29 este o platformă de code review automatizat declanșat prin webhook-uri GitHub și o aplicație de portofoliu / dashboard didactic.
+Serverul web (FastAPI) primește evenimentele webhook, verifică semnătura HMAC, asigură idempotența și trimite job-uri în coada Redis (RQ).
+Worker-ul RQ gestionează ciclul de viață al analizelor, descărcând codul și rulând containere Docker efemere complet izolate (`--network=none`, limite CPU/RAM/PID).
+Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe, detecție secrete) sunt persistate în PostgreSQL și servite prin Jinja2 + HTMX.
 
 ```text
-[Client / Browser] <---> [web2-lab application]
+[ GitHub Webhooks / Users ]
+            │
+            ▼
+   ┌──────────────────┐
+   │  FastAPI Server  │ ◄─── (Jinja2 + HTMX + Tailwind + Chart.js)
+   └────────┬─────────┘
+            │ Enqueue job / Check HMAC
+            ▼
+   ┌──────────────────┐
+   │   Redis + RQ     │ ◄─── (Job Queue, Idempotency, Heartbeats)
+   └────────┬─────────┘
+            │ Dispatch
+            ▼
+   ┌──────────────────┐
+   │    RQ Worker     │
+   └────────┬─────────┘
+            │ Docker SDK for Python
+            ▼
+   ┌──────────────────────────────────────────────┐
+   │ Ephemeral Docker Sandbox Container           │
+   │  - --network=none                            │
+   │  - Strict CPU (1 core) & RAM (512MB) limits │
+   │  - No host execution                         │
+   │  - Tools: Ruff/Flake8/ESLint/Bandit/Entropy │
+   └──────────────────────────────────────────────┘
+            │ Results
+            ▼
+   ┌──────────────────┐
+   │ PostgreSQL DB    │
+   └──────────────────┘
 ```
 
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| Docs & Ledger | docs/ | Agent knowledge, architecture, design guardrails | AI agents, developers |
+| Web Server | `app/main.py`, `app/api/` | HTTP routing, validare webhook HMAC, autentificare OAuth GitHub, servire pagini Jinja2/HTMX | PostgreSQL, Redis, GitHub API |
+| Database Layer | `app/db/`, `app/models/` | Definire schemă ORM (SQLAlchemy), migrații (Alembic) | PostgreSQL |
+| Worker & Scheduler | `app/worker/` | Procesare asincronă a analizelor, management cozi RQ, heartbeat | Redis, Docker Engine, PostgreSQL |
+| Analysis Orchestrator | `app/analyzer/` | Izolare container efemer, montare volum temporar read-only cod, execuție linters/teste | Docker SDK, `docker.sock` |
+| Security & Secrets Engine | `app/analyzer/secrets.py` | Detectare regex token-uri + calcul entropie Shannon; hashing parțial | Analyzer |
+| Portfolio & Dashboard UI | `app/templates/`, `app/static/` | Pagină portofoliu developer, badge-uri SVG, dashboard profesor, grafice Chart.js | Utilizatori prin browser |
 
 ## Data flow
-1. Not established yet (pending Q-001 and Q-002).
+1. **GitHub Webhook Push / PR Event:**
+   - GitHub trimite `POST /api/webhooks/github` cu semnătură `X-Hub-Signature-256`.
+   - FastAPI verifică HMAC cu secretul repo-ului și verifică unicitatea `X-GitHub-Delivery` în Redis.
+   - Dacă există deja un job activ sau în așteptare pentru același `repo_id` și `branch`, se anulează job-ul vechi (dacă un container Docker rulează, se apelează `docker kill`).
+   - Se creează o înregistrare `AnalysisJob` cu status `QUEUED` în PostgreSQL și se publică job-ul în Redis RQ.
+   - FastAPI răspunde imediat cu `202 Accepted`.
+
+2. **Execuție Analiză (Worker):**
+   - Worker-ul preia job-ul din Redis și marchează statusul `RUNNING` în DB.
+   - Worker-ul descarcă arhiva commit-ului prin GitHub API într-un director temporar securizat.
+   - Creează un container Docker efemer din imaginea standard `web2-lab-runner`, montând codul:
+     - Parametri: `--network=none`, `--cpus=1.0`, `--memory=512m`, `--pids-limit=64`, `--read-only`, timeout 120s.
+   - Containerul execută linting (JS/PHP/Python), scanare vulnerabilități dependențe (`pip-audit`/`npm audit` offline), calcul complexitate ciclomatică și teste izolate.
+   - Worker-ul scanează fișierele pentru secrete (regex + Shannon entropy), fără a stoca secrete în clar.
+   - Rezultatele structurate (erori, avertismente, scor calitate, durată) sunt salvate în PostgreSQL.
+   - Dacă evenimentul a fost pe un PR și configurarea permite, worker-ul postează un sumar ca și comentariu pe PR via GitHub API.
+
+3. **Vizualizare Portofoliu & Dashboard Profesor:**
+   - Developerul accesează `/p/{username}`: pagină publică Jinja2+HTMX afișând badge-uri, grafice evoluție scor per commit, istoricul analizelor și distribuția complexității.
+   - Profesorul accesează `/dashboard/classes/{class_id}`: tabel agregat cu studenții asignați, semnale de risc (scoruri în scădere, vulnerabilități ignorate, teste eșuate frecvent) și buton de export CSV/JSON.
 
 ## State and storage
 | What | Where | Owner | Notes |
 |---|---|---|---|
-| Knowledge Ledger | docs/agents/ | Team | Git tracked |
+| Utilizatori, Roluri, Repo-uri | PostgreSQL (`users`, `repositories`) | SQLAlchemy | Stochează conturi GitHub, roluri (dev, prof, admin), secrete webhook |
+| Job-uri și Rapoarte de Analiză | PostgreSQL (`analysis_jobs`, `analysis_findings`) | SQLAlchemy | Istoric complet per commit, scoruri, metrici, secrete hashed parțial |
+| Cozi, Idempotență, Heartbeat | Redis | Redis / RQ | Stochează chei de idempotență `delivery:<id>`, lock-uri de anulare și coada RQ |
+| Arhive temporare de cod | `/tmp/analyses/{job_id}` | Worker | Șterse imediat (`shutil.rmtree`) după finalizarea analizei |
 
 ## Configuration
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
-<!-- names only, never values -->
+| `DATABASE_URL` | Environment (`.env`) | SQLAlchemy / Alembic | Adresă conexiune PostgreSQL |
+| `REDIS_URL` | Environment (`.env`) | RQ, Caching | Adresă conexiune Redis |
+| `GITHUB_CLIENT_ID` | Environment (`.env`) | OAuth Router | ID aplicație GitHub OAuth |
+| `GITHUB_CLIENT_SECRET` | Environment (`.env`) | OAuth Router | Secret aplicație GitHub OAuth |
+| `WEBHOOK_SECRET_GLOBAL` | Environment (`.env`) | Webhook Router | Secret fallback pentru semnături |
+| `DOCKER_RUNNER_IMAGE` | Environment (`.env`) | Docker Orchestrator | Imagine de analiză izolată |
+| `CONTAINER_CPU_LIMIT` | Environment (`.env`) | Docker Orchestrator | Default: 1.0 core |
+| `CONTAINER_MEM_LIMIT` | Environment (`.env`) | Docker Orchestrator | Default: 512m |
+| `ANALYSIS_TIMEOUT_SECONDS` | Environment (`.env`) | Docker Orchestrator | Default: 120s |
 
 ## Build, deploy, runtime
-Runtime and deployment are not configured yet (see Q-002, Q-004).
+- **Runtime:** Python 3.12+ rulând FastAPI prin Uvicorn și worker RQ rulând separat (`rq worker analysis`).
+- **Baza de date & Cache:** PostgreSQL 16+ și Redis 7+ (gestionate local sau prin `docker compose`).
+- **Sandbox:** Docker daemon local (`/var/run/docker.sock`) accesat securizat de worker.
+- **Frontend Assets:** Tailwind CSS și Chart.js livrate prin CDN; HTMX livrat prin CDN/local static.
 
 ## Boundaries
-Security boundaries and external trust zones will be documented once backend/frontend boundaries are designed.
+1. **Host vs Sandbox Boundary:** Niciun cod din repository-urile utilizatorilor nu se execută direct pe mașina gazdă (D-002).
+2. **Network Boundary:** Containerele de analiză rulează cu `--network=none`; este imposibilă exfiltrarea de credențiale sau conectarea la rețele externe din container.
+3. **Secret Storage Boundary:** Secretele găsite sunt reduse la un hash parțial SHA-256 (`[:8]`) și metadata (fișier, linie); conținutul secretului nu este persistat niciodată (D-004).
+4. **Tenant Boundary:** Accesul profesorilor este restricționat la clasele asignate; dezvoltatorii își văd doar repo-urile proprii; portofoliile publice expun doar scoruri și metrici agregate, fără detalii interne sensibile.
