@@ -1,0 +1,39 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.health import router as health_router
+from app.api.router import api_router
+from app.config import get_settings
+
+settings = get_settings()
+
+app = FastAPI(
+    title="web2-lab",
+    description="Automated Code Review & Educational Portfolio (P29)",
+    version="0.1.0",
+    docs_url="/docs" if settings.APP_DEBUG else None,
+    redoc_url="/redoc" if settings.APP_DEBUG else None,
+)
+
+# CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"] if settings.APP_DEBUG else [],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Root-level health check
+app.include_router(health_router, tags=["Health"])
+
+# API router
+app.include_router(api_router, prefix="/api")
+
+
+@app.get("/", summary="Root index")
+def root_index():
+    return {
+        "message": "Welcome to web2-lab API",
+        "docs": "/docs" if settings.APP_DEBUG else "disabled",
+    }
