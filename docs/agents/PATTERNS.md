@@ -8,6 +8,7 @@
 ## Index
 - PATTERN-001 · Isolated in-memory SQLite fixture with StaticPool for testing · candidate
 - PATTERN-002 · Webhook idempotency and stale job cancellation via Redis and DB state · candidate
+- PATTERN-003 · Ephemeral Docker sandbox configuration with zero network and dropped capabilities · candidate
 
 ---
 
@@ -23,4 +24,11 @@
 - **Date:** 2026-11-29
 - **How:** La primirea fiecărui webhook, antetul `X-GitHub-Delivery` este verificat atomic în Redis cu `SET delivery:<uuid> 1 NX EX 86400`. Dacă cheia există deja, se returnează `200 OK` imediat fără a duplica procesarea. La fiecare push/PR nou pe o ramură, joburile anterioare din DB aflate în stările `QUEUED` sau `RUNNING` sunt marcate `CANCELLED`, cheia `job:cancel:<id>` este setată în Redis, iar containerul Docker activ este oprit forțat prin apelul `docker kill`.
 - **Example:** Vezi `app/api/webhooks.py`, `app/worker/redis.py`, `app/analyzer/docker.py` și `tests/test_webhooks.py`.
+- **Source:** agent · confidence high
+
+## PATTERN-003 · Ephemeral Docker sandbox configuration with zero network and dropped capabilities
+- **Status:** candidate
+- **Date:** 2026-11-29
+- **How:** Containerele de analiză sunt configurate prin Docker SDK cu `network_disabled=True`, `read_only=True`, `cap_drop=["ALL"]`, `user="1000:1000"`, limite stricte de CPU (1 core) și memorie (512MB), limită de 64 PID-uri și un tmpfs izolat pe `/tmp`. Codul analizat este montat exclusiv cu `mode="ro"`. La finalizarea analizei sau la expirarea timeout-ului, containerul este distrus forțat.
+- **Example:** Vezi `app/analyzer/sandbox.py`, `docker/runner/Dockerfile` și `tests/test_sandbox.py`.
 - **Source:** agent · confidence high

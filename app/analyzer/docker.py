@@ -12,7 +12,7 @@ def kill_container_if_active(container_id: Optional[str]) -> bool:
 
     try:
         import docker  # type: ignore[import-untyped]
-        client = docker.from_env()
+        client = docker.from_env()  # type: ignore[attr-defined]
         container = client.containers.get(container_id)
         container.kill()
         logger.info("Successfully killed obsolete container %s", container_id)
