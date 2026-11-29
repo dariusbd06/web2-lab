@@ -31,6 +31,7 @@ class AnalysisJob(Base):
         index=True,
         nullable=True,
     )
+    container_id: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     status: Mapped[str] = mapped_column(String(50), default="QUEUED", nullable=False, index=True)
     triggered_by: Mapped[str] = mapped_column(String(50), default="push", nullable=False)
     queued_at: Mapped[datetime] = mapped_column(

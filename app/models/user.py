@@ -21,6 +21,7 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     avatar_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    github_access_token: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     role: Mapped[str] = mapped_column(String(50), default="developer", nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

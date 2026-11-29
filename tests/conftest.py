@@ -15,6 +15,7 @@ from app.config import Settings, get_settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.worker.redis import get_redis_client, reset_redis_client
 
 # Test SQLite in-memory engine
 test_engine = create_engine(
@@ -45,6 +46,15 @@ def db_session(setup_test_db) -> Generator[Session, None, None]:
     connection.close()
 
 
+@pytest.fixture(autouse=True)
+def clean_redis():
+    reset_redis_client()
+    client = get_redis_client()
+    if hasattr(client, "flushall"):
+        client.flushall()
+    yield
+
+
 @pytest.fixture
 def client(db_session: Session) -> Generator[TestClient, None, None]:
     def override_get_db():
@@ -58,6 +68,8 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
             APP_ENV="testing",
             APP_DEBUG=True,
             DATABASE_URL="sqlite:///:memory:",
+            WEBHOOK_SECRET_GLOBAL="test_global_secret_123",
+            SECRET_KEY="test_secret_key_at_least_32_characters_long",
         )
 
     app.dependency_overrides[get_db] = override_get_db

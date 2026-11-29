@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
 from app.api.router import api_router
+from app.auth.router import router as auth_router
 from app.config import get_settings
 
 settings = get_settings()
@@ -26,6 +27,9 @@ app.add_middleware(
 
 # Root-level health check
 app.include_router(health_router, tags=["Health"])
+
+# Root-level auth routes for OAuth callback compatibility (C-002: GET /auth/github/callback)
+app.include_router(auth_router, prefix="/auth", tags=["Auth"])
 
 # API router
 app.include_router(api_router, prefix="/api")

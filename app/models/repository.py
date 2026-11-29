@@ -29,7 +29,15 @@ class Repository(Base):
     clone_url: Mapped[str] = mapped_column(String(512), nullable=False)
     default_branch: Mapped[str] = mapped_column(String(100), default="main", nullable=False)
     webhook_secret: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    github_hook_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # Check toggles
+    enabled_lint: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    enabled_tests: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    enabled_complexity: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    enabled_audit: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    enabled_secrets: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    enabled_pr_comments: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
