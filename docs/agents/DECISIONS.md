@@ -78,10 +78,10 @@
 ## D-007 · Professor risk signals: secret detected, zero tests, 48h commit concentration
 - **Status:** approved
 - **Date:** 2026-12-01
-- **Rule:** Un repository dintr-o clasă primește un Semnal de Risc când: (a) ultimul Job de Analiză finalizat are cel puțin un secret detectat; (b) ultimul Job de Analiză finalizat are `tests.total == 0`; (c) peste 70% din totalul commit-urilor (CommitEvent) sunt concentrate în cele 48 de ore dinaintea `ClassGroup.deadline`, sau dinaintea momentului curent când clasa nu are deadline. `ClassGroup.deadline` este un `DateTime` opțional.
+- **Rule:** Un repository dintr-o clasă primește un Semnal de Risc când: (a) ultimul Job de Analiză finalizat are cel puțin un secret detectat; (b) ultimul Job de Analiză finalizat are `tests.total == 0`; (c) repository-ul are cel puțin 3 commit-uri (CommitEvent) până la momentul de referință și peste 70% dintre ele sunt concentrate în cele 48 de ore dinaintea `ClassGroup.deadline`, sau dinaintea momentului curent când clasa nu are deadline. `ClassGroup.deadline` este un `DateTime` opțional.
 - **Why:** Semnale simple, explicabile, pentru profesori.
 - **Rejected:** Semnalele inițiale din ARCHITECTURE.md (scoruri în scădere, vulnerabilități ignorate, teste eșuate frecvent).
-- **Evidence:** Q-007 (răspuns 2026-12-01); CONTEXT.md „Semnal de Risc”.
+- **Evidence:** Q-007 (răspuns 2026-12-01); CONTEXT.md „Semnal de Risc”; minimul de 3 commit-uri cerut de utilizator (2026-12-01), ca un repository nou să nu fie semnalat fals.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-01
 

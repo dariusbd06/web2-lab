@@ -39,3 +39,15 @@
   </div>
 {% endcall %}
 {% endblock %}
+
+{% block scripts %}
+<script>
+  // htmx 1.x does not swap 4xx responses; show the 400 warning from the role form
+  document.addEventListener("htmx:beforeSwap", function (evt) {
+    if (evt.detail.xhr.status === 400 && evt.detail.elt.id && evt.detail.elt.id.startsWith("role-")) {
+      evt.detail.shouldSwap = true;
+      evt.detail.isError = false;
+    }
+  });
+</script>
+{% endblock %}

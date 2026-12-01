@@ -11,6 +11,7 @@ from app.services.activity import as_utc, commit_times
 
 CRAMMING_WINDOW = timedelta(hours=48)
 CRAMMING_SHARE = 0.7
+CRAMMING_MIN_COMMITS = 3  # a brand-new repository with 1-2 commits is never flagged
 SIGNALS = ("secret_detected", "zero_tests", "cramming")
 
 
@@ -23,8 +24,8 @@ def compute_repo_risk(
     """Signals for one repository (D-007).
 
     (a)/(b) come from the latest COMPLETED analysis; with none, they are not raised.
-    (c) more than 70% of commits up to the reference time (class deadline, else now)
-    fall in the 48h before it.
+    (c) at least 3 commits up to the reference time (class deadline, else now), and
+    more than 70% of them fall in the 48h before it.
     """
     ref = as_utc(deadline) if deadline else as_utc(now or datetime.now(timezone.utc))
     job = (
@@ -45,7 +46,7 @@ def compute_repo_risk(
         "latest_job_id": job.id if job else None,
         "secret_detected": bool(job) and int(metrics.get("secrets_count", 0)) > 0,
         "zero_tests": bool(job) and int(metrics.get("tests", {}).get("total", 0)) == 0,
-        "cramming": share > CRAMMING_SHARE,
+        "cramming": len(times) >= CRAMMING_MIN_COMMITS and share > CRAMMING_SHARE,
         "window_share": share,
         "commit_count": len(times),
     }

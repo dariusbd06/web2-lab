@@ -63,6 +63,14 @@ def change_role(
     target = db.get(User, user_id)
     if target is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    if target.id == user.id and role != "admin":
+        # Guard against locking the last admin out of /admin
+        return templates.TemplateResponse(
+            request, "partials/role_form.html",
+            {"u": target, "roles": ROLES,
+             "error": "You cannot remove your own admin role. Ask another admin to do it."},
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
     target.role = role
     db.commit()
     return templates.TemplateResponse(

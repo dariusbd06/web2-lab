@@ -286,3 +286,18 @@ def test_remove_confirmation_escapes_class_name(
     assert 'onsubmit="return confirm(this.dataset.confirm)"' in html
     assert "O&#39;Brien &lt;b&gt;" in html
     assert "O'Brien <b>" not in html
+
+
+@pytest.mark.parametrize("count", [1, 2])
+def test_cramming_needs_at_least_three_commits(db_session: Session, count: int) -> None:
+    repo = make_repo(db_session, make_user(db_session, f"newbie{count}"), "brand-new")
+    add_commits(db_session, repo, [NOW - timedelta(hours=h + 1) for h in range(count)])
+    risk = compute_repo_risk(db_session, repo, deadline=None, now=NOW)
+    assert risk["window_share"] == pytest.approx(1.0)
+    assert risk["cramming"] is False
+
+
+def test_cramming_fires_at_three_commits(db_session: Session) -> None:
+    repo = make_repo(db_session, make_user(db_session, "three"), "trio")
+    add_commits(db_session, repo, [NOW - timedelta(hours=h) for h in (1, 2, 3)])
+    assert compute_repo_risk(db_session, repo, deadline=None, now=NOW)["cramming"] is True

@@ -239,3 +239,17 @@ def test_dashboard_score_comes_from_latest_completed_job_while_one_runs(
     html = client.get("/dashboard").text
     assert "RUNNING" in html  # the latest job's status is shown
     assert "82.5" in html  # and the score still comes from the latest completed job
+
+
+def test_admin_cannot_demote_self(
+    client: TestClient, db_session: Session, admin: User
+) -> None:
+    login(client, admin)
+    for role in ("developer", "profesor"):
+        resp = client.post(f"/admin/users/{admin.id}/role", data={"role": role})
+        assert resp.status_code == 400
+        assert "cannot remove your own admin role" in resp.text
+    db_session.expire_all()
+    assert db_session.get(User, admin.id).role == "admin"  # type: ignore[union-attr]
+    # Re-saving their own admin role is harmless
+    assert client.post(f"/admin/users/{admin.id}/role", data={"role": "admin"}).status_code == 200
