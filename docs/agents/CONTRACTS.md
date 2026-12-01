@@ -11,8 +11,9 @@
 ## Index
 - C-001 · GitHub Webhook Ingestion API · provided
 - C-002 · GitHub OAuth Callback API · provided
-- C-003 · Cached SVG Quality Badge API · provided
+- C-003 · Cached SVG Quality Badge API · provided · _superseded-by C-006_
 - C-004 · Class Performance Export API (CSV & JSON) · provided
+- C-006 · Cached SVG Badge API (per badge type) · provided
 - C-005 · GitHub REST API (Webhooks, Checks, PR Comments) · external
 
 ---
@@ -43,7 +44,7 @@
 - **Source:** user · confidence high
 
 ### C-003 · Cached SVG Quality Badge API
-- **Status:** approved
+- **Status:** superseded-by C-006
 - **Interface:** `GET /badges/{repo_owner}/{repo_name}.svg?metric={score|lint|tests}`
 - **Consumers:** README.md sau site-uri externe (browsere, GitHub markdown)
 - **Shape:**
@@ -63,6 +64,20 @@
 - **Rules:** Acces permis exclusiv profesorilor asignați clasei sau administratorilor; include metrici medii per student, semnale de risc și număr de alerte.
 - **Evidence:** `app/api/classes.py`.
 - **Source:** user · confidence high
+
+### C-006 · Cached SVG Badge API (per badge type)
+- **Status:** approved
+- **Interface:** `GET /api/badges/{owner}/{repo}/{badge_type}.svg`, `badge_type ∈ {quality, tests, vulnerabilities, last-scan}`
+- **Consumers:** README.md sau site-uri externe (browsere, GitHub markdown); portofoliul public `/u/{username}`
+- **Shape:**
+  - Response: `200 OK`, `Content-Type: image/svg+xml`, `Cache-Control: public, max-age=300`, `ETag: "<sha256-prefix>"`. Cu `If-None-Match` egal cu ETag-ul curent: `304 Not Modified`.
+  - Body: badge SVG stil shields.io (etichetă + valoare), colorat după status (success / warning / danger / muted).
+  - Repository necunoscut sau inactiv, ori `badge_type` necunoscut: `404 Not Found` cu un badge SVG „not found” în body.
+  - Repository fără Job de Analiză finalizat: `200 OK` cu valoarea „no data” (culoare muted).
+- **Rules:** Fără autentificare. SVG-ul generat este cache-uit în Redis (TTL 300s) sub `badge:{owner}/{repo}:{badge_type}`; cheile repository-ului se șterg când un Job de Analiză al acestuia ajunge `COMPLETED`.
+- **Evidence:** `app/api/badges.py`, `app/services/badges.py`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
 
 ## Consumed
 

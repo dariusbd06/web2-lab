@@ -14,10 +14,10 @@
 - Q-003 · What UI framework and screenshot tool will be configured? · _answered_
 - Q-004 · What release flow and branching strategy will be followed? · _answered_
 - Q-005 · May read-only analysis (secret scan, AST complexity, git diff) run on the worker host under D-002? · _answered_
-- Q-006 · Where do per-week commit counts come from (portfolio activity chart, cramming signal)? · _investigating_
-- Q-007 · What exactly is the "cramming" signal: 70% of which commits, within 48h of what? · _investigating_
-- Q-008 · What does the "zero tests" signal measure while tests are not executed yet? · _investigating_
-- Q-009 · Portfolio visibility: what is the default, and which projects appear? · _investigating_
+- Q-006 · Where do per-week commit counts come from (portfolio activity chart, cramming signal)? · _answered_
+- Q-007 · What exactly is the "cramming" signal: 70% of which commits, within 48h of what? · _answered_
+- Q-008 · What does the "zero tests" signal measure while tests are not executed yet? · _answered_
+- Q-009 · Portfolio visibility: what is the default, and which projects appear? · _answered_
 
 ---
 
@@ -60,30 +60,40 @@
 - **Context:** D-002 lists „complexitate” among the analyses that must run only in containers, and it rejects running analysis tools via subprocess in the worker. Today `app/worker/tasks.py` runs ruff only in the container. It still parses files on the host (secret scan, `ast.parse` complexity, `git diff --shortstat`), and none of these executes repository code. Separately, the Stage 3 `run_sandbox_analysis` still falls back to running `ruff` via subprocess on the host when Docker is unavailable.
 - **Proposed answer:** Allow read-only parsing on the host. Remove the host-side ruff fallback, since it contradicts D-002's rejected option.
 - **Answer:** Pure read-only parsing may run on the worker host: `secrets.py` regex + entropy, `ast.parse` complexity and `git diff --shortstat`. External linters and runners (ruff, tests, audit tools) run only inside Ephemeral Containers per D-002. The host-side `ruff` subprocess fallback in `run_sandbox_analysis` is removed: when Docker is unavailable, lint is skipped with a warning.
-- **Recorded as:** D-002 (clarification pending as a PROPOSAL)
+- **Recorded as:** D-002 (rule edited 2026-12-01)
 
 ## Q-006 · Where do per-week commit counts come from (portfolio activity chart, cramming signal)?
-- **Status:** investigating
+- **Status:** answered 2026-12-01
 - **Blocks:** Stage 5 portfolio activity chart; the professor's "cramming" risk signal
 - **Who answers:** user
 - **Context:** The webhook creates one AnalysisJob per push and stores no per-commit data, so the database has no commit counts or commit timestamps today. Options: (a) store each push's `commits[]` count and timestamps from the webhook payload; (b) fetch commit history from the GitHub API (C-005, rate-limited); (c) count analysed pushes instead of commits.
 - **Proposed answer:** (a): store push commit counts and timestamps from the webhook in a new table. This needs no extra GitHub calls.
+- **Answer:** Store each push's commits (SHA + timestamp) from the webhook in a `CommitEvent` table, deduplicated by (repository, SHA).
+- **Recorded as:** D-006
+
 
 ## Q-007 · What exactly is the "cramming" signal: 70% of which commits, within 48h of what?
-- **Status:** investigating
+- **Status:** answered 2026-12-01
 - **Blocks:** professor risk signals
 - **Who answers:** user
 - **Context:** The requested rule is "> 70% of commits in the last 48h". It doesn't say whether the 48h window ends now or at a class deadline (`ClassGroup` has no deadline field), or which total period the 70% is measured against. The CONTEXT.md definition of „Semnal de Risc” (quality decline, unresolved critical vulnerabilities, repeated test failures) also differs from the three requested signals.
+- **Answer:** Add an optional `ClassGroup.deadline`. Cramming = more than 70% of a repository's commits fall in the 48 hours before the deadline, or before now when the deadline is null. „Semnal de Risc” in CONTEXT.md now means the three signals: secret detected, zero tests, 48h commit concentration.
+- **Recorded as:** D-007
+
 
 ## Q-008 · What does the "zero tests" signal measure while tests are not executed yet?
-- **Status:** investigating
+- **Status:** answered 2026-12-01
 - **Blocks:** professor risk signals
 - **Who answers:** user
 - **Context:** `run_analysis` hardcodes `tests = {passed: 0, failed: 0, total: 0}`, and `enabled_tests` is never used. A "zero tests" signal would therefore flag every repository. Options: run tests in the container first (a separate stage), or define the signal as "no test files detected" (read-only host parsing, allowed by Q-005).
+- **Answer:** Run the tests inside the ephemeral `--network=none` container when `enabled_tests` is on (pytest, `npm test`, phpunit) and store real passed/failed/total counts. The zero-tests signal fires when `tests.total == 0`.
+- **Recorded as:** D-008
+
 
 ## Q-009 · Portfolio visibility: what is the default, and which projects appear?
-- **Status:** investigating
+- **Status:** answered 2026-12-01
 - **Blocks:** Stage 5 public portfolio (`/u/{username}`)
 - **Who answers:** user
 - **Context:** A new `User` setting is needed for public visibility (404 when off). It is open whether the setting defaults to on or off for existing users, and whether every connected repository is shown or only those marked public per repository.
-
+- **Answer:** `User.portfolio_public` defaults to True (toggle on `/dashboard`, `/u/{username}` returns 404 when off). `Repository.is_public_portfolio` defaults to True and can be toggled per repository.
+- **Recorded as:** D-009

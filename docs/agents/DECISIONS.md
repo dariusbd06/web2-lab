@@ -12,6 +12,10 @@
 - D-003 · Webhook processing: HMAC-SHA256 signature, idempotency, bounded concurrency, cancellation of obsolete jobs
 - D-004 · Secrets detection: regex + Shannon entropy, partial hash storage (first 8 hex chars), never store plain secrets
 - D-005 · Role-based access control: developer, profesor, admin
+- D-006 · Commit activity stored per commit from push webhooks (CommitEvent)
+- D-007 · Professor risk signals: secret detected, zero tests, 48h commit concentration
+- D-008 · Tests execute inside the Ephemeral Container; counts feed metrics
+- D-009 · Public portfolio visibility: per-user and per-repository flags, default on
 
 ---
 
@@ -27,11 +31,12 @@
 ## D-002 · Execution isolation: ephemeral Docker containers with strict resource limits and disabled network
 - **Status:** approved
 - **Date:** 2026-11-26
-- **Rule:** Niciun fișier descărcat din repository-ul analizat nu se execută direct pe serverul FastAPI sau în worker-ul RQ. Analizele (lint, teste, complexitate, audit) se execută exclusiv în containere Docker efemere gestionate prin Docker SDK for Python, cu `--network=none` în timpul execuției, limite stricte de CPU, RAM, limită de PID-uri, timeout configurabil și `--ignore-scripts` pentru instalarea pachetelor.
+- **Rule:** Niciun fișier descărcat din repository-ul analizat nu se execută direct pe serverul FastAPI sau în worker-ul RQ. Instrumentele externe (linters, test runners, unelte de audit) se execută exclusiv în containere Docker efemere gestionate prin Docker SDK for Python, cu `--network=none` în timpul execuției, limite stricte de CPU, RAM, limită de PID-uri, timeout configurabil și `--ignore-scripts` pentru instalarea pachetelor. Parsarea pur read-only, care nu execută cod din repository (regex + entropie pentru secrete în `secrets.py`, complexitate prin `ast.parse`, `git diff --shortstat`), poate rula pe gazda worker-ului.
 - **Why:** Previne execuția de cod malițios, exfiltrarea de date sau atacurile de tip Denial of Service prin dependințe npm/pip compromise sau comenzi injectate în repository.
 - **Rejected:** Rularea instrumentelor de analiză direct prin subprocese Python în worker; refuzată din motive critice de securitate și izolare.
-- **Evidence:** Cerința Twist P29; docs/agents/ARCHITECTURE.md secțiunea Boundaries.
+- **Evidence:** Cerința Twist P29; docs/agents/ARCHITECTURE.md secțiunea Boundaries; Q-005 (clarificarea parsării read-only, 2026-12-01).
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
 
 ## D-003 · Webhook processing: HMAC-SHA256 signature, idempotency, bounded concurrency, cancellation of obsolete jobs
 - **Status:** approved
@@ -59,3 +64,44 @@
 - **Rejected:** Un singur tip de cont de utilizator cu permisiuni egale; refuzată din cauza cerințelor educaționale specifice.
 - **Evidence:** Specificația rolurilor P29.
 - **Source:** user · confidence high
+
+## D-006 · Commit activity stored per commit from push webhooks (CommitEvent)
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** La fiecare webhook `push` se salvează câte un rând `CommitEvent` (repository, SHA, timestamp commit) pentru fiecare intrare din `commits[]`, deduplicat pe (repository, SHA). Graficul săptămânal de activitate din portofoliu și semnalul de „cramming” se calculează exclusiv din aceste rânduri; activitatea se măsoară în commit-uri pe săptămână, niciodată în linii de cod.
+- **Why:** Oferă timestamp-uri exacte fără apeluri suplimentare la GitHub API (C-005, rate limit).
+- **Rejected:** Apeluri GitHub API pentru istoric; numărarea push-urilor analizate în loc de commit-uri.
+- **Evidence:** Q-006 (răspuns 2026-12-01).
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-007 · Professor risk signals: secret detected, zero tests, 48h commit concentration
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Un repository dintr-o clasă primește un Semnal de Risc când: (a) ultimul Job de Analiză finalizat are cel puțin un secret detectat; (b) ultimul Job de Analiză finalizat are `tests.total == 0`; (c) peste 70% din totalul commit-urilor (CommitEvent) sunt concentrate în cele 48 de ore dinaintea `ClassGroup.deadline`, sau dinaintea momentului curent când clasa nu are deadline. `ClassGroup.deadline` este un `DateTime` opțional.
+- **Why:** Semnale simple, explicabile, pentru profesori.
+- **Rejected:** Semnalele inițiale din ARCHITECTURE.md (scoruri în scădere, vulnerabilități ignorate, teste eșuate frecvent).
+- **Evidence:** Q-007 (răspuns 2026-12-01); CONTEXT.md „Semnal de Risc”.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-008 · Tests execute inside the Ephemeral Container; counts feed metrics
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Când `repo.enabled_tests` este activ, worker-ul rulează testele în Containerul Efemer (`--network=none`): `pytest` pentru Python, `npm test --ignore-scripts` pentru JavaScript, `phpunit` pentru PHP. Numerele `passed`, `failed` și `total` sunt extrase din output și salvate în `metrics.tests`. Dacă nu există teste sau nu s-a executat niciunul, `total` este 0, ceea ce declanșează semnalul „zero tests” (D-007).
+- **Why:** Metricile de teste și semnalul „zero tests” au nevoie de rezultate reale.
+- **Rejected:** Detectarea fișierelor de test fără execuție.
+- **Evidence:** Q-008 (răspuns 2026-12-01).
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-009 · Public portfolio visibility: per-user and per-repository flags, default on
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** `User.portfolio_public` (implicit `True`) controlează pagina `/u/{username}`, care returnează 404 când este dezactivată. `Repository.is_public_portfolio` (implicit `True`) controlează dacă un repository conectat apare pe portofoliu. Ambele se comută din `/dashboard`.
+- **Why:** Developerul decide ce este public.
+- **Rejected:** Portofoliu privat implicit.
+- **Evidence:** Q-009 (răspuns 2026-12-01).
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+

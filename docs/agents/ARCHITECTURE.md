@@ -52,7 +52,7 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
 | Worker & Scheduler | `app/worker/` | Procesare asincronă a analizelor, management cozi RQ, heartbeat | Redis, Docker Engine, PostgreSQL |
 | Analysis Orchestrator | `app/analyzer/` | Izolare container efemer, montare volum temporar read-only cod, execuție linters/teste | Docker SDK, `docker.sock` |
 | Security & Secrets Engine | `app/analyzer/secrets.py` | Detectare regex token-uri + calcul entropie Shannon; hashing parțial | Analyzer |
-| Portfolio & Dashboard UI | `app/templates/`, `app/static/` | Pagină portofoliu developer, badge-uri SVG, dashboard profesor, grafice Chart.js | Utilizatori prin browser |
+| Portfolio & Dashboard UI | `app/web/`, `app/templates/` | Pagină portofoliu developer, badge-uri SVG, dashboard profesor, grafice Chart.js | Utilizatori prin browser |
 
 ## Data flow
 1. **GitHub Webhook Push / PR Event:**
@@ -73,14 +73,18 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
    - Dacă evenimentul a fost pe un PR și configurarea permite, worker-ul postează un sumar ca și comentariu pe PR via GitHub API.
 
 3. **Vizualizare Portofoliu & Dashboard Profesor:**
-   - Developerul accesează `/p/{username}`: pagină publică Jinja2+HTMX afișând badge-uri, grafice evoluție scor per commit, istoricul analizelor și distribuția complexității.
-   - Profesorul accesează `/dashboard/classes/{class_id}`: tabel agregat cu studenții asignați, semnale de risc (scoruri în scădere, vulnerabilități ignorate, teste eșuate frecvent) și buton de export CSV/JSON.
+   - Developerul folosește `/dashboard`: repository-uri conectate, comutatoare de verificări și vizibilitate, istoric per commit, delte și grafice Chart.js (scor, complexitate, teste).
+   - Portofoliul public `/u/{username}` (404 când `portfolio_public` este oprit, D-009): proiecte publice, tech stack detectat, commit-uri pe săptămână (din `CommitEvent`, D-006) și Badge-uri SVG (C-006).
+   - Profesorul accesează `/classes` și `/classes/{class_id}`: studenți, repository-uri cu Semnale de Risc (D-007) și export CSV/JSON (C-004).
+   - Adminul accesează `/admin`: roluri utilizatori și monitorizarea joburilor active sau blocate.
 
 ## State and storage
 | What | Where | Owner | Notes |
 |---|---|---|---|
 | Utilizatori, Roluri, Repo-uri | PostgreSQL (`users`, `repositories`) | SQLAlchemy | Stochează conturi GitHub, roluri (dev, prof, admin), secrete webhook |
 | Job-uri și Rapoarte de Analiză | PostgreSQL (`analysis_jobs`, `analysis_findings`) | SQLAlchemy | Istoric complet per commit, scoruri, metrici, secrete hashed parțial |
+| Activitate commit-uri | PostgreSQL (`commit_events`) | Webhook | Un rând per commit din push, unic pe (repository, SHA) (D-006) |
+| Badge-uri SVG | Redis `badge:{owner}/{repo}:{type}` | `app/services/badges.py` | TTL 300s, invalidate la finalizarea unei analize (C-006) |
 | Cozi, Idempotență, Heartbeat | Redis | Redis / RQ | Stochează chei de idempotență `delivery:<id>`, lock-uri de anulare și coada RQ |
 | Arhive temporare de cod | `/tmp/analyses/{job_id}` | Worker | Șterse imediat (`shutil.rmtree`) după finalizarea analizei |
 
