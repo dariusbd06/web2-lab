@@ -44,6 +44,7 @@ class AnalysisJob(Base):
     score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    metrics: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
 
     # Relationships
     repository: Mapped["Repository"] = relationship("Repository", back_populates="analysis_jobs")

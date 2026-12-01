@@ -13,6 +13,7 @@
 - Q-002 · What tech stack, package manager, and build/test commands will be used? · _answered_
 - Q-003 · What UI framework and screenshot tool will be configured? · _answered_
 - Q-004 · What release flow and branching strategy will be followed? · _answered_
+- Q-005 · May read-only analysis (secret scan, AST complexity, git diff) run on the worker host under D-002? · _investigating_
 
 ---
 
@@ -47,3 +48,10 @@
 - **Proposed answer:** Trunk-based sau feature branch cu PR review și teste automated.
 - **Answer:** Dezvoltare pe feature branches cu integrare prin PR-uri verificate prin teste automate; lansări pe branch-ul `main` cu aprobarea utilizatorului.
 - **Recorded as:** D-001
+
+## Q-005 · May read-only analysis (secret scan, AST complexity, git diff) run on the worker host under D-002?
+- **Status:** investigating
+- **Blocks:** moving secret scanning and complexity into the Ephemeral Container; removing the host-side ruff fallback in `app/analyzer/sandbox.py::run_sandbox_analysis`
+- **Who answers:** user
+- **Context:** D-002 lists „complexitate” among the analyses that must run only in containers, and it rejects running analysis tools via subprocess in the worker. Today `app/worker/tasks.py` runs ruff only in the container. It still parses files on the host (secret scan, `ast.parse` complexity, `git diff --shortstat`), and none of these executes repository code. Separately, the Stage 3 `run_sandbox_analysis` still falls back to running `ruff` via subprocess on the host when Docker is unavailable.
+- **Proposed answer:** Allow read-only parsing on the host. Remove the host-side ruff fallback, since it contradicts D-002's rejected option.

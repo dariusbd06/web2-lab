@@ -99,6 +99,70 @@ def shallow_clone_repo(
         return False
 
 
+def run_container_command(
+    job: AnalysisJob,
+    db: Session,
+    workspace_dir: str,
+    command: List[str],
+) -> Optional[str]:
+    """Run one command in an Ephemeral Container over the workspace (D-002).
+
+    Returns the container logs, or None if the job was cancelled while it ran
+    (the container is killed). Docker daemon/API failures raise
+    TransientInfrastructureError so the RQ retry policy applies.
+    """
+    from app.worker.queue import TransientInfrastructureError
+
+    settings = get_settings()
+    container = None
+    try:
+        import docker  # type: ignore[import-untyped]
+
+        docker_client = docker.from_env()  # type: ignore[attr-defined]
+        config = build_sandbox_container_config(
+            image=settings.DOCKER_RUNNER_IMAGE,
+            host_repo_dir=workspace_dir,
+            command=command,
+        )
+        container = docker_client.containers.create(**config)
+
+        # Saved so stale-job cancellation can `docker kill` it (D-003)
+        job.container_id = container.id
+        db.commit()
+
+        container.start()
+        deadline = time.time() + settings.ANALYSIS_TIMEOUT_SECONDS
+        while time.time() < deadline:
+            if is_job_cancelled(job.id):
+                container.kill()
+                return None
+            container.reload()
+            if container.status != "running":
+                break
+            time.sleep(1)
+
+        if container.status == "running":
+            container.kill()
+            logger.warning(
+                "Container %s exceeded timeout of %ds; killed.",
+                container.id,
+                settings.ANALYSIS_TIMEOUT_SECONDS,
+            )
+
+        logs: bytes = container.logs(stdout=True, stderr=False)
+        return logs.decode("utf-8", errors="ignore")
+    except Exception as exc:
+        if type(exc).__module__.startswith("docker") or isinstance(exc, ConnectionError):
+            raise TransientInfrastructureError(f"Docker sandbox unavailable: {exc}") from exc
+        raise
+    finally:
+        if container is not None:
+            try:
+                container.remove(force=True)
+            except Exception:
+                pass
+
+
 def run_sandbox_analysis(
     job_id: int,
     db: Session,

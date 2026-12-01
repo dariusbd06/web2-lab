@@ -9,6 +9,8 @@
 - PATTERN-001 · Isolated in-memory SQLite fixture with StaticPool for testing · candidate
 - PATTERN-002 · Webhook idempotency and stale job cancellation via Redis and DB state · candidate
 - PATTERN-003 · Ephemeral Docker sandbox configuration with zero network and dropped capabilities · candidate
+- PATTERN-004 · Worker error classification and cancellation checkpoints for a Job de Analiză · candidate
+- PATTERN-005 · GitHub REST calls tested through httpx.MockTransport · candidate
 
 ---
 
@@ -32,3 +34,17 @@
 - **How:** Containerele de analiză sunt configurate prin Docker SDK cu `network_disabled=True`, `read_only=True`, `cap_drop=["ALL"]`, `user="1000:1000"`, limite stricte de CPU (1 core) și memorie (512MB), limită de 64 PID-uri și un tmpfs izolat pe `/tmp`. Codul analizat este montat exclusiv cu `mode="ro"`. La finalizarea analizei sau la expirarea timeout-ului, containerul este distrus forțat.
 - **Example:** Vezi `app/analyzer/sandbox.py`, `docker/runner/Dockerfile` și `tests/test_sandbox.py`.
 - **Source:** agent · confidence high
+
+## PATTERN-004 · Worker error classification and cancellation checkpoints for a Job de Analiză
+- **Status:** candidate
+- **Date:** 2026-12-01
+- **How:** Task-ul RQ (`run_analysis`) clasifică erorile în două tipuri. Erorile de infrastructură (daemon Docker indisponibil, excepții din modulul `docker`) se transformă în `TransientInfrastructureError`; worker-ul face rollback, readuce jobul în `QUEUED` și re-ridică excepția, ca să se aplice `TRANSIENT_RETRY_POLICY`. Orice altă eroare (repo sau cod) marchează jobul `FAILED` și task-ul returnează normal, deci RQ nu reîncearcă. Flag-ul Redis `job:cancel:<id>` se verifică la start, după clone, în timpul rulării containerului (`docker kill`), înainte de commit-ul `COMPLETED` (cu rollback, ca scorul unui job anulat să nu fie salvat) și înainte de comentariul PR. Coloanele JSON se reasignează cu un dict nou, nu se modifică in-place.
+- **Example:** Vezi `app/worker/tasks.py`, `app/analyzer/sandbox.py::run_container_command` și `tests/test_worker_and_pr.py`.
+- **Source:** agent · confidence medium
+
+## PATTERN-005 · GitHub REST calls tested through httpx.MockTransport
+- **Status:** candidate
+- **Date:** 2026-12-01
+- **How:** Codul de producție nu are scurtături pentru teste (fără `APP_ENV == "testing"` și fără token-uri `mock_`). Testele înlocuiesc `httpx.Client` din modulul testat cu o fabrică ce construiește un client real cu `transport=httpx.MockTransport(handler)`. Handler-ul înregistrează cererile, așa că testele verifică metoda, path-ul, antetul `Authorization` și corpul trimis (de ex. că niciun secret în clar nu ajunge în comentariu, conform D-004).
+- **Example:** Vezi fixture-ul `github_api` din `tests/test_worker_and_pr.py`.
+- **Source:** agent · confidence medium
