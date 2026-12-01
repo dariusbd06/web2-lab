@@ -33,13 +33,11 @@ def owned_repo(db: Session, repo_id: int, user: User) -> Repository:
     return repo
 
 
-def latest_job(db: Session, repo_id: int) -> AnalysisJob | None:
-    return (
-        db.query(AnalysisJob)
-        .filter(AnalysisJob.repository_id == repo_id)
-        .order_by(AnalysisJob.id.desc())
-        .first()
-    )
+def latest_job(db: Session, repo_id: int, completed: bool = False) -> AnalysisJob | None:
+    query = db.query(AnalysisJob).filter(AnalysisJob.repository_id == repo_id)
+    if completed:
+        query = query.filter(AnalysisJob.status == "COMPLETED")
+    return query.order_by(AnalysisJob.id.desc()).first()
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
@@ -52,7 +50,10 @@ def dashboard(
         .order_by(Repository.full_name)
         .all()
     )
-    rows = [{"repo": r, "job": latest_job(db, r.id)} for r in repos]
+    rows = [
+        {"repo": r, "job": latest_job(db, r.id), "scored": latest_job(db, r.id, completed=True)}
+        for r in repos
+    ]
     return templates.TemplateResponse(
         request, "dashboard.html", {"user": user, "rows": rows, "toggles": TOGGLES}
     )

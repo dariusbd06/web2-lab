@@ -89,7 +89,7 @@
   <h2 class="text-2xl font-semibold leading-tight">Commit history</h2>
   
   
-  <div class="overflow-x-auto">
+  <div class="relative overflow-x-auto">
     <table class="w-full text-sm">
       <thead class="text-left text-muted border-b border-subtle">
         <tr><th class="py-2 pr-4">Commit</th><th class="py-2 pr-4">Branch</th><th class="py-2 pr-4">Status</th><th class="py-2 pr-4">Score</th><th class="py-2 pr-4">Δ score</th><th class="py-2 pr-4">Δ lint</th><th class="py-2 pr-4">Δ complexity</th><th class="py-2">Tests</th></tr>
@@ -120,7 +120,7 @@
 <span class="inline-flex items-center rounded-pill border border-success text-success px-2 py-1 text-xs font-semibold">COMPLETED</span></td>
           <td class="py-2 pr-4">
 
-<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-success">88.5</span>
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface dark:text-app bg-success">88.5</span>
 </td>
           <td class="py-2 pr-4">
 
@@ -145,7 +145,7 @@
 <span class="inline-flex items-center rounded-pill border border-success text-success px-2 py-1 text-xs font-semibold">COMPLETED</span></td>
           <td class="py-2 pr-4">
 
-<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-success">81.0</span>
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface dark:text-app bg-success">81.0</span>
 </td>
           <td class="py-2 pr-4">
 
@@ -170,7 +170,7 @@
 <span class="inline-flex items-center rounded-pill border border-success text-success px-2 py-1 text-xs font-semibold">COMPLETED</span></td>
           <td class="py-2 pr-4">
 
-<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-warning">68.0</span>
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface dark:text-app bg-warning">68.0</span>
 </td>
           <td class="py-2 pr-4">
 
@@ -195,7 +195,7 @@
 <span class="inline-flex items-center rounded-pill border border-success text-success px-2 py-1 text-xs font-semibold">COMPLETED</span></td>
           <td class="py-2 pr-4">
 
-<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-warning">70.5</span>
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface dark:text-app bg-warning">70.5</span>
 </td>
           <td class="py-2 pr-4">
 
@@ -220,7 +220,7 @@
 <span class="inline-flex items-center rounded-pill border border-success text-success px-2 py-1 text-xs font-semibold">COMPLETED</span></td>
           <td class="py-2 pr-4">
 
-<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-warning">62.0</span>
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface dark:text-app bg-warning">62.0</span>
 </td>
           <td class="py-2 pr-4"><span class="text-muted">—</span>
 </td>
@@ -245,7 +245,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   (function () {
-    const timeline = [{"avg_complexity": 6.5, "branch": "main", "commit_sha": "01aaaaa", "completed_at": "2026-11-26T13:02:19.135499", "findings_count": 0, "full_sha": "01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 1, "score": 62.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 4, "tests_total": 4}, {"avg_complexity": 6.1, "branch": "main", "commit_sha": "11aaaaa", "completed_at": "2026-11-27T13:02:19.135499", "findings_count": 0, "full_sha": "11aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 2, "score": 70.5, "secrets_count": 0, "tests_failed": 0, "tests_passed": 5, "tests_total": 5}, {"avg_complexity": 5.7, "branch": "main", "commit_sha": "21aaaaa", "completed_at": "2026-11-28T13:02:19.135499", "findings_count": 0, "full_sha": "21aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 3, "score": 68.0, "secrets_count": 0, "tests_failed": 1, "tests_passed": 5, "tests_total": 6}, {"avg_complexity": 5.3, "branch": "main", "commit_sha": "31aaaaa", "completed_at": "2026-11-29T13:02:19.135499", "findings_count": 0, "full_sha": "31aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 4, "score": 81.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 7, "tests_total": 7}, {"avg_complexity": 4.9, "branch": "main", "commit_sha": "41aaaaa", "completed_at": "2026-11-30T13:02:19.135499", "findings_count": 3, "full_sha": "41aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 5, "score": 88.5, "secrets_count": 1, "tests_failed": 0, "tests_passed": 8, "tests_total": 8}];
+    const timeline = [{"avg_complexity": 6.5, "branch": "main", "commit_sha": "01aaaaa", "completed_at": "2026-11-26T13:11:28.051282", "findings_count": 0, "full_sha": "01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 1, "score": 62.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 4, "tests_total": 4}, {"avg_complexity": 6.1, "branch": "main", "commit_sha": "11aaaaa", "completed_at": "2026-11-27T13:11:28.051282", "findings_count": 0, "full_sha": "11aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 2, "score": 70.5, "secrets_count": 0, "tests_failed": 0, "tests_passed": 5, "tests_total": 5}, {"avg_complexity": 5.7, "branch": "main", "commit_sha": "21aaaaa", "completed_at": "2026-11-28T13:11:28.051282", "findings_count": 0, "full_sha": "21aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 3, "score": 68.0, "secrets_count": 0, "tests_failed": 1, "tests_passed": 5, "tests_total": 6}, {"avg_complexity": 5.3, "branch": "main", "commit_sha": "31aaaaa", "completed_at": "2026-11-29T13:11:28.051282", "findings_count": 0, "full_sha": "31aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 4, "score": 81.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 7, "tests_total": 7}, {"avg_complexity": 4.9, "branch": "main", "commit_sha": "41aaaaa", "completed_at": "2026-11-30T13:11:28.051282", "findings_count": 3, "full_sha": "41aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 5, "score": 88.5, "secrets_count": 1, "tests_failed": 0, "tests_passed": 8, "tests_total": 8}];
     const css = getComputedStyle(document.documentElement);
     const v = (name) => css.getPropertyValue(name).trim();
     new Chart(document.getElementById("trend-chart"), {

@@ -274,3 +274,15 @@ def test_export_rejects_unknown_format_and_class(client: TestClient,
     login(client, klass["prof"])
     assert _export(client, klass["group"].id, "xml").status_code == 422
     assert _export(client, 999999, "csv").status_code == 404
+
+
+def test_remove_confirmation_escapes_class_name(
+    client: TestClient, db_session: Session, klass: Dict[str, Any]
+) -> None:
+    klass["group"].name = "O'Brien <b>"
+    db_session.commit()
+    login(client, klass["prof"])
+    html = client.get(f"/classes/{klass['group'].id}").text
+    assert 'onsubmit="return confirm(this.dataset.confirm)"' in html
+    assert "O&#39;Brien &lt;b&gt;" in html
+    assert "O'Brien <b>" not in html

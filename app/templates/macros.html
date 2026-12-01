@@ -10,7 +10,7 @@
 <span class="inline-flex items-center rounded-pill border border-subtle px-2 py-1 text-sm text-muted">no data</span>
 {% else %}
 {% set tone = "success" if score >= 80 else ("warning" if score >= 60 else "danger") %}
-<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-{{ tone }}">{{ score }}</span>
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface dark:text-app bg-{{ tone }}">{{ score }}</span>
 {% endif %}
 {%- endmacro %}
 
@@ -21,7 +21,7 @@
 
 {% macro signal_pill(name) -%}
 {% set label = {"secret_detected": "Secret detected", "zero_tests": "Zero tests", "cramming": "48h cramming"}[name] %}
-<span data-signal="{{ name }}" class="inline-flex items-center rounded-pill px-2 py-1 text-xs font-semibold text-surface bg-{{ 'danger' if name == 'secret_detected' else 'warning' }}">{{ label }}</span>
+<span data-signal="{{ name }}" class="inline-flex items-center rounded-pill px-2 py-1 text-xs font-semibold text-surface dark:text-app bg-{{ 'danger' if name == 'secret_detected' else 'warning' }}">{{ label }}</span>
 {%- endmacro %}
 
 {% macro delta(value, digits=1, lower_is_better=False) -%}

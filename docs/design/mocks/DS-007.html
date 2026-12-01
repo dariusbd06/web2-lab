@@ -86,10 +86,10 @@
   <h2 class="text-2xl font-semibold leading-tight">Students and risk signals</h2>
   
   
-  <div class="overflow-x-auto">
+  <div class="relative overflow-x-auto">
     <table class="w-full text-sm">
       <thead class="text-left text-muted border-b border-subtle">
-        <tr><th class="py-2 pr-4">Student</th><th class="py-2 pr-4">Repository</th><th class="py-2 pr-4">Score</th><th class="py-2 pr-4">Signals</th><th class="py-2"><span class="sr-only">Actions</span></th></tr>
+        <tr><th class="py-2 pr-4">Student</th><th class="py-2 pr-4">Repository and signals</th><th class="py-2 pr-4">Score</th><th class="py-2"><span class="sr-only">Actions</span></th></tr>
       </thead>
       <tbody>
       
@@ -97,19 +97,21 @@
         
         <tr class="border-b border-subtle align-top ">
           
-          <td class="py-2 pr-4 font-semibold break-all" rowspan="2">ana-dev<div class="text-xs font-normal text-muted">0 alerts</div></td>
+          <td class="py-2 pr-4 font-semibold break-words" rowspan="2">ana-dev<div class="text-xs font-normal text-muted">0 alerts</div></td>
           
           
-          <td class="py-2 pr-4 font-mono break-all">ana-dev/a-very-long-repository-name-for-the-wrapping-check</td>
+          <td class="py-2 pr-4">
+            <div class="font-mono break-all">ana-dev/a-very-long-repository-name-for-the-wrapping-check</div>
+            <div class="mt-1 text-xs text-muted">No risk signals</div>
+          </td>
           <td class="py-2 pr-4">
 
-<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-warning">74.0</span>
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface dark:text-app bg-warning">74.0</span>
 </td>
-          <td class="py-2 pr-4"><div class="flex flex-wrap gap-1"><span class="text-muted">—</span></div></td>
           
           
           <td class="py-2" rowspan="2">
-            <form method="post" action="/classes/1/students/1/remove">
+            <form method="post" action="/classes/1/students/1/remove" data-confirm="Remove ana-dev from Web 2 · Seria A? Their repositories stay connected." onsubmit="return confirm(this.dataset.confirm)">
               <button class="text-sm text-danger hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" aria-label="Remove ana-dev from class">Remove</button>
             </form>
           </td>
@@ -119,12 +121,14 @@
         <tr class="border-b border-subtle align-top ">
           
           
-          <td class="py-2 pr-4 font-mono break-all">ana-dev/quality-dashboard</td>
+          <td class="py-2 pr-4">
+            <div class="font-mono break-all">ana-dev/quality-dashboard</div>
+            <div class="mt-1 text-xs text-muted">No risk signals</div>
+          </td>
           <td class="py-2 pr-4">
 
-<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-success">88.5</span>
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface dark:text-app bg-success">88.5</span>
 </td>
-          <td class="py-2 pr-4"><div class="flex flex-wrap gap-1"><span class="text-muted">—</span></div></td>
           
           
         </tr>
@@ -134,21 +138,24 @@
         
         <tr class="border-b border-subtle align-top bg-danger/5">
           
-          <td class="py-2 pr-4 font-semibold break-all" rowspan="1">bogdan<div class="text-xs font-normal text-muted">2 alerts</div></td>
+          <td class="py-2 pr-4 font-semibold break-words" rowspan="1">bogdan<div class="text-xs font-normal text-muted">2 alerts</div></td>
           
           
-          <td class="py-2 pr-4 font-mono break-all">bogdan/lab-03</td>
+          <td class="py-2 pr-4">
+            <div class="font-mono break-all">bogdan/lab-03</div>
+            <div class="mt-1 flex flex-wrap gap-1">
+<span data-signal="secret_detected" class="inline-flex items-center rounded-pill px-2 py-1 text-xs font-semibold text-surface dark:text-app bg-danger">Secret detected</span>
+<span data-signal="zero_tests" class="inline-flex items-center rounded-pill px-2 py-1 text-xs font-semibold text-surface dark:text-app bg-warning">Zero tests</span></div>
+            
+          </td>
           <td class="py-2 pr-4">
 
-<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-danger">58.0</span>
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface dark:text-app bg-danger">58.0</span>
 </td>
-          <td class="py-2 pr-4"><div class="flex flex-wrap gap-1">
-<span data-signal="secret_detected" class="inline-flex items-center rounded-pill px-2 py-1 text-xs font-semibold text-surface bg-danger">Secret detected</span>
-<span data-signal="zero_tests" class="inline-flex items-center rounded-pill px-2 py-1 text-xs font-semibold text-surface bg-warning">Zero tests</span></div></td>
           
           
           <td class="py-2" rowspan="1">
-            <form method="post" action="/classes/1/students/5/remove">
+            <form method="post" action="/classes/1/students/5/remove" data-confirm="Remove bogdan from Web 2 · Seria A? Their repositories stay connected." onsubmit="return confirm(this.dataset.confirm)">
               <button class="text-sm text-danger hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" aria-label="Remove bogdan from class">Remove</button>
             </form>
           </td>
@@ -160,20 +167,23 @@
         
         <tr class="border-b border-subtle align-top bg-danger/5">
           
-          <td class="py-2 pr-4 font-semibold break-all" rowspan="1">carla<div class="text-xs font-normal text-muted">1 alert</div></td>
+          <td class="py-2 pr-4 font-semibold break-words" rowspan="1">carla<div class="text-xs font-normal text-muted">1 alert</div></td>
           
           
-          <td class="py-2 pr-4 font-mono break-all">carla/lab-03</td>
+          <td class="py-2 pr-4">
+            <div class="font-mono break-all">carla/lab-03</div>
+            <div class="mt-1 flex flex-wrap gap-1">
+<span data-signal="cramming" class="inline-flex items-center rounded-pill px-2 py-1 text-xs font-semibold text-surface dark:text-app bg-warning">48h cramming</span></div>
+            
+          </td>
           <td class="py-2 pr-4">
 
-<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-success">92.0</span>
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface dark:text-app bg-success">92.0</span>
 </td>
-          <td class="py-2 pr-4"><div class="flex flex-wrap gap-1">
-<span data-signal="cramming" class="inline-flex items-center rounded-pill px-2 py-1 text-xs font-semibold text-surface bg-warning">48h cramming</span></div></td>
           
           
           <td class="py-2" rowspan="1">
-            <form method="post" action="/classes/1/students/6/remove">
+            <form method="post" action="/classes/1/students/6/remove" data-confirm="Remove carla from Web 2 · Seria A? Their repositories stay connected." onsubmit="return confirm(this.dataset.confirm)">
               <button class="text-sm text-danger hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" aria-label="Remove carla from class">Remove</button>
             </form>
           </td>
@@ -188,7 +198,7 @@
   <form method="post" action="/classes/1/students" class="flex flex-wrap items-end gap-2">
     <label class="grid gap-1 text-sm">GitHub username
       <input name="username" required class="rounded-card border border-subtle bg-surface px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"></label>
-    <button class="rounded-card bg-accent px-4 py-2 text-sm font-semibold text-surface hover:opacity-90 transition-opacity duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Add student</button>
+    <button class="rounded-card bg-accent px-4 py-2 text-sm font-semibold text-surface dark:text-app hover:opacity-90 transition-opacity duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Add student</button>
   </form>
 
 </section>

@@ -226,3 +226,16 @@ def test_profesor_blocked_from_admin(client: TestClient, db_session: Session) ->
     login(client, prof)
     assert client.get("/admin").status_code == 403
     assert client.post(f"/admin/users/{prof.id}/role", data={"role": "admin"}).status_code == 403
+
+
+def test_dashboard_score_comes_from_latest_completed_job_while_one_runs(
+    client: TestClient, db_session: Session, dev: Dict[str, Any]
+) -> None:
+    db_session.add(AnalysisJob(repository_id=dev["repo"].id, commit_sha="7" * 40,
+                               branch="main", status="RUNNING",
+                               started_at=datetime.now(timezone.utc)))
+    db_session.commit()
+    login(client, dev["user"])
+    html = client.get("/dashboard").text
+    assert "RUNNING" in html  # the latest job's status is shown
+    assert "82.5" in html  # and the score still comes from the latest completed job

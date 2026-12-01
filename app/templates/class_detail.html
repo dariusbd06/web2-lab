@@ -21,10 +21,10 @@
 
 {% call card("Students and risk signals") %}
   {% if rows %}
-  <div class="overflow-x-auto">
+  <div class="relative overflow-x-auto">
     <table class="w-full text-sm">
       <thead class="text-left text-muted border-b border-subtle">
-        <tr><th class="py-2 pr-4">Student</th><th class="py-2 pr-4">Repository</th><th class="py-2 pr-4">Score</th><th class="py-2 pr-4">Signals</th><th class="py-2"><span class="sr-only">Actions</span></th></tr>
+        <tr><th class="py-2 pr-4">Student</th><th class="py-2 pr-4">Repository and signals</th><th class="py-2 pr-4">Score</th><th class="py-2"><span class="sr-only">Actions</span></th></tr>
       </thead>
       <tbody>
       {% for row in rows %}
@@ -32,18 +32,21 @@
         {% for r in repos %}
         <tr class="border-b border-subtle align-top {{ 'bg-danger/5' if r and r.signals else '' }}">
           {% if loop.first %}
-          <td class="py-2 pr-4 font-semibold break-all" rowspan="{{ repos | length }}">{{ row.username }}<div class="text-xs font-normal text-muted">{{ row.alert_count }} alert{{ '' if row.alert_count == 1 else 's' }}</div></td>
+          <td class="py-2 pr-4 font-semibold break-words" rowspan="{{ repos | length }}">{{ row.username }}<div class="text-xs font-normal text-muted">{{ row.alert_count }} alert{{ '' if row.alert_count == 1 else 's' }}</div></td>
           {% endif %}
           {% if r %}
-          <td class="py-2 pr-4 font-mono break-all">{{ r.full_name }}</td>
+          <td class="py-2 pr-4">
+            <div class="font-mono break-all">{{ r.full_name }}</div>
+            {% if r.signals %}<div class="mt-1 flex flex-wrap gap-1">{% for s in r.signals %}{{ signal_pill(s) }}{% endfor %}</div>
+            {% else %}<div class="mt-1 text-xs text-muted">No risk signals</div>{% endif %}
+          </td>
           <td class="py-2 pr-4">{{ score_pill(r.latest_score) }}</td>
-          <td class="py-2 pr-4"><div class="flex flex-wrap gap-1">{% for s in r.signals %}{{ signal_pill(s) }}{% else %}<span class="text-muted">—</span>{% endfor %}</div></td>
           {% else %}
-          <td class="py-2 pr-4 text-muted" colspan="3">No connected repositories</td>
+          <td class="py-2 pr-4 text-muted" colspan="2">No connected repositories</td>
           {% endif %}
           {% if loop.first %}
           <td class="py-2" rowspan="{{ repos | length }}">
-            <form method="post" action="/classes/{{ group.id }}/students/{{ row.user_id }}/remove">
+            <form method="post" action="/classes/{{ group.id }}/students/{{ row.user_id }}/remove" data-confirm="Remove {{ row.username }} from {{ group.name }}? Their repositories stay connected." onsubmit="return confirm(this.dataset.confirm)">
               <button class="text-sm text-danger hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" aria-label="Remove {{ row.username }} from class">Remove</button>
             </form>
           </td>
@@ -60,7 +63,7 @@
   <form method="post" action="/classes/{{ group.id }}/students" class="flex flex-wrap items-end gap-2">
     <label class="grid gap-1 text-sm">GitHub username
       <input name="username" required class="rounded-card border border-subtle bg-surface px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"></label>
-    <button class="rounded-card bg-accent px-4 py-2 text-sm font-semibold text-surface hover:opacity-90 transition-opacity duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Add student</button>
+    <button class="rounded-card bg-accent px-4 py-2 text-sm font-semibold text-surface dark:text-app hover:opacity-90 transition-opacity duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Add student</button>
   </form>
 {% endcall %}
 {% endblock %}
