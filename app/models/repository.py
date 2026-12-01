@@ -8,6 +8,7 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.analysis import AnalysisJob
+    from app.models.commit_event import CommitEvent
     from app.models.user import User
 
 
@@ -38,6 +39,10 @@ class Repository(Base):
     enabled_audit: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     enabled_secrets: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     enabled_pr_comments: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # D-009: shown on the owner's public portfolio
+    is_public_portfolio: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -54,6 +59,11 @@ class Repository(Base):
     owner: Mapped["User"] = relationship("User", back_populates="repositories")
     analysis_jobs: Mapped[List["AnalysisJob"]] = relationship(
         "AnalysisJob",
+        back_populates="repository",
+        cascade="all, delete-orphan",
+    )
+    commit_events: Mapped[List["CommitEvent"]] = relationship(
+        "CommitEvent",
         back_populates="repository",
         cascade="all, delete-orphan",
     )

@@ -57,6 +57,7 @@ def repo(db_session: Session, owner: User) -> Repository:
         full_name="dev-worker/lab",
         owner_id=owner.id,
         clone_url="https://github.com/dev-worker/lab.git",
+        enabled_tests=False,  # D-008 test runs are covered in test_commit_events_and_test_runs.py
     )
     db_session.add(r)
     db_session.commit()
