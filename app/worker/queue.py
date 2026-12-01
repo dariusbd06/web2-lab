@@ -1,8 +1,10 @@
 import logging
 from typing import Any, Dict, Optional
 
-from rq import Queue, Retry
+import redis
+from rq import Queue, Retry, get_current_job
 
+from app.config import get_settings
 from app.worker.redis import InMemoryRedis, get_redis_client
 
 logger = logging.getLogger(__name__)
@@ -19,11 +21,22 @@ class AnalysisExecutionError(Exception):
 
 
 def get_rq_queue(name: str = "analysis") -> Optional[Queue]:
-    """Return an RQ Queue attached to the Redis client if not in pure in-memory mode."""
-    client = get_redis_client()
-    if isinstance(client, InMemoryRedis):
+    """Return an RQ Queue on a binary Redis connection, or None in in-memory mode.
+
+    RQ stores pickled job data, so it needs a connection without decode_responses.
+    """
+    if isinstance(get_redis_client(), InMemoryRedis):
         return None
-    return Queue(name, connection=client)
+    return Queue(name, connection=redis.from_url(get_settings().REDIS_URL))
+
+
+def transient_retries_remaining() -> bool:
+    """True if the RQ job running now will be retried after a failure.
+
+    On the final attempt (or outside an RQ worker) there is no retry left.
+    """
+    job = get_current_job()
+    return job is not None and bool(job.retries_left)
 
 
 # Transient retry policy: retry 3 times with backoff 10s, 30s, 60s

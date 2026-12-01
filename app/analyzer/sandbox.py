@@ -20,6 +20,7 @@ from app.analyzer.secrets import scan_directory_for_secrets
 from app.config import get_settings
 from app.models.analysis import AnalysisFinding, AnalysisJob
 from app.models.repository import Repository
+from app.worker.queue import TransientInfrastructureError
 from app.worker.redis import is_job_cancelled
 
 logger = logging.getLogger(__name__)
@@ -111,8 +112,6 @@ def run_container_command(
     (the container is killed). Docker daemon/API failures raise
     TransientInfrastructureError so the RQ retry policy applies.
     """
-    from app.worker.queue import TransientInfrastructureError
-
     settings = get_settings()
     container = None
     try:
@@ -169,8 +168,6 @@ def run_sandbox_analysis(
     workspace_dir: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Execute complete isolated analysis cycle in ephemeral sandbox container (D-002)."""
-    settings = get_settings()
-
     job = db.query(AnalysisJob).filter(AnalysisJob.id == job_id).first()
     if not job:
         return {"status": "error", "message": "Job not found"}
@@ -230,83 +227,20 @@ def run_sandbox_analysis(
         # 3. Diff Size Metrics
         diff_metrics = calculate_diff_metrics(target_dir)
 
-        # 4. Ephemeral Docker container execution (D-002)
-        # Attempt to run linters inside runner container if Docker daemon is available
-        container = None
-        container_id: Optional[str] = None
-        try:
-            import docker  # type: ignore[import-untyped]
-            docker_client = docker.from_env()  # type: ignore[attr-defined]
-
-            # Prepare runner command with disabled script execution
-            # e.g., ruff check --output-format=json .
-            config = build_sandbox_container_config(
-                image=settings.DOCKER_RUNNER_IMAGE,
-                host_repo_dir=target_dir,
-                command=["ruff", "check", "--output-format=json", "."],
-            )
-
-            container = docker_client.containers.create(**config)
-            container_id = container.id
-
-            # Save container_id on job so stale job cancellation can call docker kill
-            job.container_id = container_id
-            db.commit()
-
-            container.start()
-
-            # Wait with hard execution timeout
-            start_wait = time.time()
-            timeout = settings.ANALYSIS_TIMEOUT_SECONDS
-
-            while time.time() - start_wait < timeout:
-                if is_job_cancelled(job_id):
-                    container.kill()
-                    job.status = "CANCELLED"
-                    db.commit()
-                    return {"status": "cancelled"}
-
-                container.reload()
-                if container.status != "running":
-                    break
-                time.sleep(1)
-
-            if container.status == "running":
-                # Timeout exceeded -> force kill
-                container.kill()
-                logger.warning(
-                    "Container %s exceeded timeout of %ds; killed.",
-                    container_id,
-                    timeout,
+        # 4. Lint strictly inside the Ephemeral Container (D-002); no host fallback
+        if repo.enabled_lint and "python" in languages:
+            try:
+                logs = run_container_command(
+                    job, db, target_dir, ["ruff", "check", "--output-format=json", "."]
                 )
-
-            logs = container.logs(stdout=True, stderr=True).decode("utf-8", errors="ignore")
-            ruff_findings = parse_ruff_output(logs)
-            all_findings.extend(ruff_findings)
-
-        except Exception as docker_exc:
-            logger.debug("Docker runner execution skipped/fallback: %s", docker_exc)
-            # In testing environments without Docker daemon or runner image, run native checks
-            if repo.enabled_lint and "python" in languages:
-                try:
-                    res = subprocess.run(
-                        ["ruff", "check", "--output-format=json", "."],
-                        cwd=target_dir,
-                        capture_output=True,
-                        text=True,
-                        timeout=15,
-                    )
-                    ruff_findings = parse_ruff_output(res.stdout)
-                    all_findings.extend(ruff_findings)
-                except Exception:
-                    pass
-
-        finally:
-            if container:
-                try:
-                    container.remove(force=True)
-                except Exception:
-                    pass
+            except TransientInfrastructureError as exc:
+                logger.warning("Job %d: lint skipped, Docker sandbox unavailable: %s", job_id, exc)
+                logs = ""
+            if logs is None:
+                job.status = "CANCELLED"
+                db.commit()
+                return {"status": "cancelled"}
+            all_findings.extend(parse_ruff_output(logs))
 
         # Calculate final quality score
         secret_count = sum(1 for f in all_findings if f["category"] == "secret")

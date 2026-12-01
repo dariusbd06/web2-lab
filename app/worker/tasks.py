@@ -22,7 +22,7 @@ from app.models.repository import Repository
 from app.models.user import User
 from app.services.analytics import compute_commit_comparison, get_previous_completed_job
 from app.services.pr_commenter import post_or_update_pr_comment
-from app.worker.queue import TransientInfrastructureError
+from app.worker.queue import TransientInfrastructureError, transient_retries_remaining
 from app.worker.redis import (
     get_redis_client,
     is_job_cancelled,
@@ -47,7 +47,8 @@ def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     Error classification:
     - TransientInfrastructureError (Docker daemon unreachable, etc.) is re-raised
-      so the RQ retry policy runs; the job goes back to QUEUED.
+      so the RQ retry policy runs; the job goes back to QUEUED, or to FAILED when
+      no retry is left.
     - Any other error (repository/code problem) marks the job FAILED, no retry.
     """
     job_id = payload.get("job_id")
@@ -221,12 +222,17 @@ def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
         }
 
     except TransientInfrastructureError as exc:
-        logger.warning("Transient error on job %d, re-raising for RQ retry: %s", job_id, exc)
         db.rollback()
         job = db.query(AnalysisJob).filter(AnalysisJob.id == job_id).first()
         if job and job.status != "CANCELLED":
-            job.status = "QUEUED"
             job.error_message = str(exc)
+            if transient_retries_remaining():
+                logger.warning("Transient error on job %d, RQ will retry: %s", job_id, exc)
+                job.status = "QUEUED"
+            else:
+                logger.error("Transient error on job %d, retries exhausted: %s", job_id, exc)
+                job.status = "FAILED"
+                job.completed_at = datetime.now(timezone.utc)
             db.commit()
         raise
 

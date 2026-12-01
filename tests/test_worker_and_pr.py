@@ -1,6 +1,7 @@
 """Stage 4: worker pipeline, cancellation, error classification and PR comments."""
 import json
 import os
+from types import SimpleNamespace
 from typing import Any, Callable, Dict, List, Optional
 
 import docker.errors
@@ -15,6 +16,7 @@ from app.models.repository import Repository
 from app.models.user import User
 from app.services import pr_commenter
 from app.services.analytics import compute_commit_comparison
+from app.worker import queue
 from app.worker.queue import TransientInfrastructureError
 from app.worker.redis import is_job_cancelled, mark_job_cancelled
 
@@ -287,8 +289,9 @@ def test_cancel_after_container_before_completion(
 # ---------------------------------------------------------------- error classification
 
 def test_transient_error_is_reraised_for_retry(
-    db_session: Session, repo: Repository, pipeline: Dict[str, Any]
+    db_session: Session, repo: Repository, pipeline: Dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(tasks, "transient_retries_remaining", lambda: True)
     job = make_job(db_session, repo, pr_number=1)
 
     def docker_down(j: AnalysisJob) -> Optional[str]:
@@ -306,6 +309,47 @@ def test_transient_error_is_reraised_for_retry(
     assert "Docker daemon unreachable" in (job.error_message or "")
     assert job.findings == []
     assert pipeline["pr_calls"] == []
+
+
+def test_transient_error_on_final_attempt_marks_failed(
+    db_session: Session, repo: Repository, pipeline: Dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tasks, "transient_retries_remaining", lambda: False)
+    job = make_job(db_session, repo, pr_number=1)
+
+    def docker_down(j: AnalysisJob) -> Optional[str]:
+        raise TransientInfrastructureError("Docker daemon unreachable")
+
+    pipeline["on_container"] = docker_down
+
+    with pytest.raises(TransientInfrastructureError):
+        tasks.run_analysis({"job_id": job.id})
+
+    db_session.expire_all()
+    job = db_session.get(AnalysisJob, job.id)
+    assert job is not None
+    assert job.status == "FAILED"
+    assert job.completed_at is not None
+    assert "Docker daemon unreachable" in (job.error_message or "")
+
+
+@pytest.mark.parametrize(
+    "current_job,expected",
+    [(None, False), (SimpleNamespace(retries_left=None), False),
+     (SimpleNamespace(retries_left=0), False), (SimpleNamespace(retries_left=2), True)],
+)
+def test_transient_retries_remaining_reads_rq_job(
+    monkeypatch: pytest.MonkeyPatch, current_job: Any, expected: bool
+) -> None:
+    monkeypatch.setattr(queue, "get_current_job", lambda: current_job)
+    assert queue.transient_retries_remaining() is expected
+
+
+def test_rq_queue_uses_binary_redis_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(queue, "get_redis_client", lambda: object())  # "real" Redis mode
+    q = queue.get_rq_queue("analysis")
+    assert q is not None
+    assert q.connection.get_connection_kwargs().get("decode_responses", False) is False
 
 
 def test_code_error_marks_failed_without_retry(
