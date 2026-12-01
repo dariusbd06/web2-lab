@@ -11,6 +11,8 @@
 - PATTERN-003 · Ephemeral Docker sandbox configuration with zero network and dropped capabilities · candidate
 - PATTERN-004 · Worker error classification and cancellation checkpoints for a Job de Analiză · candidate
 - PATTERN-005 · GitHub REST calls tested through httpx.MockTransport · candidate
+- PATTERN-006 · Server-rendered pages: page_user/page_role dependencies and HTMX partial toggles · candidate
+- PATTERN-007 · DESIGN.md tokens as CSS variables mapped to Tailwind color names · candidate
 
 ---
 
@@ -48,3 +50,18 @@
 - **How:** Codul de producție nu are scurtături pentru teste (fără `APP_ENV == "testing"` și fără token-uri `mock_`). Testele înlocuiesc `httpx.Client` din modulul testat cu o fabrică ce construiește un client real cu `transport=httpx.MockTransport(handler)`. Handler-ul înregistrează cererile, așa că testele verifică metoda, path-ul, antetul `Authorization` și corpul trimis (de ex. că niciun secret în clar nu ajunge în comentariu, conform D-004).
 - **Example:** Vezi fixture-ul `github_api` din `tests/test_worker_and_pr.py`.
 - **Source:** agent · confidence medium
+
+## PATTERN-006 · Server-rendered pages: page_user/page_role dependencies and HTMX partial toggles
+- **Status:** candidate
+- **Date:** 2026-12-01
+- **How:** Paginile HTML folosesc `page_user` (un vizitator anonim primește `303` către `/auth/github/login`) și `page_role(*roles)` (`403` pentru un rol nepermis, D-005), definite în `app/web/deps.py`. Un comutator e un `<button role="switch" aria-checked hx-post hx-swap="outerHTML">`; ruta POST schimbă flag-ul și returnează doar partialul (`templates/partials/`), nu pagina întreagă. Câmpurile comutabile vin dintr-o listă albă (`TOGGLES`), iar un câmp necunoscut primește 404.
+- **Example:** Vezi `app/web/dashboard.py`, `app/templates/partials/toggle.html` și `tests/test_dashboard_and_admin.py`.
+- **Source:** agent · confidence medium
+
+## PATTERN-007 · DESIGN.md tokens as CSS variables mapped to Tailwind color names
+- **Status:** candidate
+- **Date:** 2026-12-01
+- **How:** `base.html` definește token-urile din DESIGN.md ca variabile CSS pe `:root`: valorile light, apoi valorile dark proprii sub `prefers-color-scheme: dark`. `tailwind.config` mapează fiecare token la un nume de culoare Tailwind (`app`, `surface`, `ink`, `muted`, `subtle`, `success`, `warning`, `danger`, `accent`), deci template-urile nu conțin hex-uri brute, iar Chart.js citește aceleași variabile prin `getComputedStyle`.
+- **Example:** Vezi `app/templates/base.html` și `app/templates/repo_detail.html`.
+- **Source:** agent · confidence medium
+

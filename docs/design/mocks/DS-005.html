@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ana-dev · web2-lab</title>
+  <style>
+    /* DESIGN.md tokens (DS-001). Light values, then dark values; never inverted. */
+    :root {
+      --bg-primary: #0f172a; --bg-surface: #ffffff; --text-primary: #0f172a;
+      --text-muted: #64748b; --border-subtle: #e2e8f0; --status-success: #16a34a;
+      --status-warning: #ca8a04; --status-danger: #dc2626; --accent-primary: #2563eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #020617; --bg-surface: #1e293b; --text-primary: #f8fafc;
+        --text-muted: #94a3b8; --border-subtle: #334155; --status-success: #22c55e;
+        --status-warning: #eab308; --status-danger: #ef4444; --accent-primary: #3b82f6;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    // Token -> Tailwind name: bg-primary=app, bg-surface=surface, text-primary=ink,
+    // text-muted=muted, border-subtle=subtle, status-*=success|warning|danger, accent-primary=accent
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            app: "var(--bg-primary)", surface: "var(--bg-surface)", ink: "var(--text-primary)",
+            muted: "var(--text-muted)", subtle: "var(--border-subtle)",
+            success: "var(--status-success)", warning: "var(--status-warning)",
+            danger: "var(--status-danger)", accent: "var(--accent-primary)"
+          },
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"], mono: ["JetBrains Mono", "monospace"] },
+          borderRadius: { card: "0.5rem", pill: "9999px" },
+          boxShadow: { subtle: "0 1px 3px 0 rgb(0 0 0 / 0.1)" },
+          transitionDuration: { fast: "150ms" }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+  
+</head>
+<body class="bg-app font-sans text-base leading-normal text-ink min-h-screen">
+  <div class="mx-auto max-w-6xl px-4 py-6 space-y-6">
+    <header class="bg-surface rounded-card shadow-subtle border border-subtle px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
+      <a href="/" class="text-lg font-semibold">web2-lab</a>
+      
+    </header>
+    <main class="space-y-6">
+      
+<section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
+  
+  
+  <div class="flex flex-wrap items-center gap-6">
+    <img src="https://avatars.githubusercontent.com/u/81001" alt="" class="h-16 w-16 rounded-pill border border-subtle">
+    <div class="min-w-0">
+      <h1 class="text-3xl font-bold leading-tight break-all">ana-dev</h1>
+      <p class="text-muted">2 public projects · 34 commits in the last 12 weeks</p>
+    </div>
+  </div>
+  
+  <ul class="flex flex-wrap gap-2" aria-label="Tech stack">
+    <li class="rounded-pill border border-subtle px-3 py-1 text-sm">javascript</li><li class="rounded-pill border border-subtle px-3 py-1 text-sm">python</li>
+  </ul>
+  
+
+</section>
+
+<section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
+  <h2 class="text-2xl font-semibold leading-tight">Commits per week</h2>
+  
+  <div class="relative h-56"><canvas id="activity-chart" role="img" aria-label="Commits per week, last 12 weeks"></canvas></div>
+
+</section>
+
+<section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
+  <h2 class="text-2xl font-semibold leading-tight">Projects</h2>
+  
+  
+  <ul class="grid gap-4 sm:grid-cols-2">
+    
+    <li class="rounded-card border border-subtle p-4 space-y-2 min-w-0">
+      <h3 class="text-lg font-semibold break-all">a-very-long-repository-name-for-the-wrapping-check</h3>
+      <div class="flex flex-wrap gap-2">
+        <img src="/api/badges/ana-dev/a-very-long-repository-name-for-the-wrapping-check/quality.svg" alt="quality badge" height="20">
+        <img src="/api/badges/ana-dev/a-very-long-repository-name-for-the-wrapping-check/tests.svg" alt="tests badge" height="20">
+        <img src="/api/badges/ana-dev/a-very-long-repository-name-for-the-wrapping-check/last-scan.svg" alt="last scan badge" height="20">
+      </div>
+      <p class="text-sm text-muted">python, javascript</p>
+    </li>
+    
+    <li class="rounded-card border border-subtle p-4 space-y-2 min-w-0">
+      <h3 class="text-lg font-semibold break-all">quality-dashboard</h3>
+      <div class="flex flex-wrap gap-2">
+        <img src="/api/badges/ana-dev/quality-dashboard/quality.svg" alt="quality badge" height="20">
+        <img src="/api/badges/ana-dev/quality-dashboard/tests.svg" alt="tests badge" height="20">
+        <img src="/api/badges/ana-dev/quality-dashboard/last-scan.svg" alt="last scan badge" height="20">
+      </div>
+      <p class="text-sm text-muted">python, javascript</p>
+    </li>
+    
+  </ul>
+  
+
+</section>
+
+    </main>
+  </div>
+  
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    const weeks = [{"commits": 1, "week_start": "2026-09-14"}, {"commits": 3, "week_start": "2026-09-21"}, {"commits": 5, "week_start": "2026-09-28"}, {"commits": 2, "week_start": "2026-10-05"}, {"commits": 4, "week_start": "2026-10-12"}, {"commits": 1, "week_start": "2026-10-19"}, {"commits": 3, "week_start": "2026-10-26"}, {"commits": 5, "week_start": "2026-11-02"}, {"commits": 2, "week_start": "2026-11-09"}, {"commits": 4, "week_start": "2026-11-16"}, {"commits": 1, "week_start": "2026-11-23"}, {"commits": 3, "week_start": "2026-11-30"}];
+    const css = getComputedStyle(document.documentElement);
+    const v = (name) => css.getPropertyValue(name).trim();
+    new Chart(document.getElementById("activity-chart"), {
+      type: "bar",
+      data: {
+        labels: weeks.map((w) => w.week_start),
+        datasets: [{ label: "Commits", data: weeks.map((w) => w.commits), backgroundColor: v("--accent-primary"), borderRadius: 4 }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 150 },
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0, color: v("--text-muted") }, grid: { color: v("--border-subtle") } },
+          x: { ticks: { color: v("--text-muted") }, grid: { display: false } }
+        }
+      }
+    });
+  })();
+</script>
+
+</body>
+</html>

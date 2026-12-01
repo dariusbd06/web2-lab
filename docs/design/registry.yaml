@@ -1,4 +1,69 @@
 # docs/design/registry.yaml — every screen and shared component, by DS- ID.
 # Plans, commits, mocks and board files use the ID (tickets don't). kind: foundation | component | screen
 # status: draft (mock drawn) | approved (confirmed on the board) | implemented | deprecated (never delete an entry)
-designs: []
+designs:
+  - id: DS-001
+    name: App shell and tokens
+    kind: foundation
+    status: approved  # mock pre-approved 2026-12-01; implemented once screenshots are reviewed
+    source: app/templates/base.html, app/templates/macros.html
+  - id: DS-002
+    name: Developer dashboard
+    kind: screen
+    status: approved  # mock pre-approved 2026-12-01; implemented once screenshots are reviewed
+    source: app/templates/dashboard.html
+    mock: docs/design/mocks/DS-002.html
+    screens: docs/design/screens/DS-002{,.320}.{light,dark}.png
+  - id: DS-003
+    name: Repository history and trends
+    kind: screen
+    status: approved  # mock pre-approved 2026-12-01; implemented once screenshots are reviewed
+    source: app/templates/repo_detail.html
+    mock: docs/design/mocks/DS-003.html
+    screens: docs/design/screens/DS-003{,.320}.{light,dark}.png
+  - id: DS-004
+    name: Analysis job findings
+    kind: screen
+    status: approved  # mock pre-approved 2026-12-01; implemented once screenshots are reviewed
+    source: app/templates/job_detail.html
+    mock: docs/design/mocks/DS-004.html
+    screens: docs/design/screens/DS-004{,.320}.{light,dark}.png
+  - id: DS-005
+    name: Public developer portfolio
+    kind: screen
+    status: approved  # mock pre-approved 2026-12-01; implemented once screenshots are reviewed
+    source: app/templates/portfolio.html
+    mock: docs/design/mocks/DS-005.html
+    screens: docs/design/screens/DS-005{,.320}.{light,dark}.png
+  - id: DS-006
+    name: Professor class list
+    kind: screen
+    status: approved  # mock pre-approved 2026-12-01; implemented once screenshots are reviewed
+    source: app/templates/classes.html
+    mock: docs/design/mocks/DS-006.html
+    screens: docs/design/screens/DS-006{,.320}.{light,dark}.png
+  - id: DS-007
+    name: Class risk dashboard
+    kind: screen
+    status: approved  # mock pre-approved 2026-12-01; implemented once screenshots are reviewed
+    source: app/templates/class_detail.html
+    mock: docs/design/mocks/DS-007.html
+    screens: docs/design/screens/DS-007{,.320}.{light,dark}.png
+  - id: DS-008
+    name: Admin users and jobs
+    kind: screen
+    status: approved  # mock pre-approved 2026-12-01; implemented once screenshots are reviewed
+    source: app/templates/admin.html
+    mock: docs/design/mocks/DS-008.html
+    screens: docs/design/screens/DS-008{,.320}.{light,dark}.png
+  - id: DS-009
+    name: SVG badge
+    kind: component
+    status: approved  # mock pre-approved 2026-12-01; implemented once screenshots are reviewed
+    source: app/services/badges.py
+    mock: docs/design/mocks/DS-009.html
+  - id: DS-010
+    name: Toggle switch
+    kind: component
+    status: approved  # mock pre-approved 2026-12-01; implemented once screenshots are reviewed
+    source: app/templates/partials/toggle.html, app/templates/partials/visibility.html

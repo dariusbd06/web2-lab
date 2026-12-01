@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ana-dev/quality-dashboard · web2-lab</title>
+  <style>
+    /* DESIGN.md tokens (DS-001). Light values, then dark values; never inverted. */
+    :root {
+      --bg-primary: #0f172a; --bg-surface: #ffffff; --text-primary: #0f172a;
+      --text-muted: #64748b; --border-subtle: #e2e8f0; --status-success: #16a34a;
+      --status-warning: #ca8a04; --status-danger: #dc2626; --accent-primary: #2563eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #020617; --bg-surface: #1e293b; --text-primary: #f8fafc;
+        --text-muted: #94a3b8; --border-subtle: #334155; --status-success: #22c55e;
+        --status-warning: #eab308; --status-danger: #ef4444; --accent-primary: #3b82f6;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    // Token -> Tailwind name: bg-primary=app, bg-surface=surface, text-primary=ink,
+    // text-muted=muted, border-subtle=subtle, status-*=success|warning|danger, accent-primary=accent
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            app: "var(--bg-primary)", surface: "var(--bg-surface)", ink: "var(--text-primary)",
+            muted: "var(--text-muted)", subtle: "var(--border-subtle)",
+            success: "var(--status-success)", warning: "var(--status-warning)",
+            danger: "var(--status-danger)", accent: "var(--accent-primary)"
+          },
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"], mono: ["JetBrains Mono", "monospace"] },
+          borderRadius: { card: "0.5rem", pill: "9999px" },
+          boxShadow: { subtle: "0 1px 3px 0 rgb(0 0 0 / 0.1)" },
+          transitionDuration: { fast: "150ms" }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+  
+</head>
+<body class="bg-app font-sans text-base leading-normal text-ink min-h-screen">
+  <div class="mx-auto max-w-6xl px-4 py-6 space-y-6">
+    <header class="bg-surface rounded-card shadow-subtle border border-subtle px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
+      <a href="/dashboard" class="text-lg font-semibold">web2-lab</a>
+      
+      <nav aria-label="Main" class="flex flex-wrap items-center gap-4 text-sm">
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/dashboard">Dashboard</a>
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/u/ana-dev">Portfolio</a>
+        
+        
+        <span class="text-muted">ana-dev · developer</span>
+      </nav>
+      
+    </header>
+    <main class="space-y-6">
+      
+<section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
+  
+  
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+      <p class="text-sm text-muted"><a class="hover:text-accent" href="/dashboard">Dashboard</a> /</p>
+      <h1 class="text-3xl font-bold leading-tight break-all">ana-dev/quality-dashboard</h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <img src="/api/badges/ana-dev/quality-dashboard/quality.svg" alt="quality badge" height="20">
+      <img src="/api/badges/ana-dev/quality-dashboard/tests.svg" alt="tests badge" height="20">
+    </div>
+  </div>
+
+</section>
+
+<section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
+  <h2 class="text-2xl font-semibold leading-tight">Trends</h2>
+  
+  
+  <div class="relative h-72"><canvas id="trend-chart" aria-label="Quality score, cyclomatic complexity and test count per commit" role="img"></canvas></div>
+  
+
+</section>
+
+<section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
+  <h2 class="text-2xl font-semibold leading-tight">Commit history</h2>
+  
+  
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="text-left text-muted border-b border-subtle">
+        <tr><th class="py-2 pr-4">Commit</th><th class="py-2 pr-4">Branch</th><th class="py-2 pr-4">Status</th><th class="py-2 pr-4">Score</th><th class="py-2 pr-4">Δ score</th><th class="py-2 pr-4">Δ lint</th><th class="py-2 pr-4">Δ complexity</th><th class="py-2">Tests</th></tr>
+      </thead>
+      <tbody>
+      
+        
+        <tr class="border-b border-subtle hover:bg-app/5 transition-colors duration-fast">
+          <td class="py-2 pr-4 font-mono"><a class="text-accent hover:underline" href="/dashboard/jobs/12">ddddddd</a></td>
+          <td class="py-2 pr-4 font-mono break-all">feature/charts</td>
+          <td class="py-2 pr-4">
+<span class="inline-flex items-center rounded-pill border border-accent text-accent px-2 py-1 text-xs font-semibold">RUNNING</span></td>
+          <td class="py-2 pr-4">—</td>
+          <td class="py-2 pr-4"><span class="text-muted">—</span>
+</td>
+          <td class="py-2 pr-4"><span class="text-muted">—</span>
+</td>
+          <td class="py-2 pr-4"><span class="text-muted">—</span>
+</td>
+          <td class="py-2">—</td>
+        </tr>
+      
+        
+        <tr class="border-b border-subtle hover:bg-app/5 transition-colors duration-fast">
+          <td class="py-2 pr-4 font-mono"><a class="text-accent hover:underline" href="/dashboard/jobs/5">41aaaaa</a></td>
+          <td class="py-2 pr-4 font-mono break-all">main</td>
+          <td class="py-2 pr-4">
+<span class="inline-flex items-center rounded-pill border border-success text-success px-2 py-1 text-xs font-semibold">COMPLETED</span></td>
+          <td class="py-2 pr-4">
+
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-success">88.5</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-success">+7.5</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-success">-2</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-success">-0.40</span>
+</td>
+          <td class="py-2">8 / 8</td>
+        </tr>
+      
+        
+        <tr class="border-b border-subtle hover:bg-app/5 transition-colors duration-fast">
+          <td class="py-2 pr-4 font-mono"><a class="text-accent hover:underline" href="/dashboard/jobs/4">31aaaaa</a></td>
+          <td class="py-2 pr-4 font-mono break-all">main</td>
+          <td class="py-2 pr-4">
+<span class="inline-flex items-center rounded-pill border border-success text-success px-2 py-1 text-xs font-semibold">COMPLETED</span></td>
+          <td class="py-2 pr-4">
+
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-success">81.0</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-success">+13.0</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-success">-2</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-success">-0.40</span>
+</td>
+          <td class="py-2">7 / 7</td>
+        </tr>
+      
+        
+        <tr class="border-b border-subtle hover:bg-app/5 transition-colors duration-fast">
+          <td class="py-2 pr-4 font-mono"><a class="text-accent hover:underline" href="/dashboard/jobs/3">21aaaaa</a></td>
+          <td class="py-2 pr-4 font-mono break-all">main</td>
+          <td class="py-2 pr-4">
+<span class="inline-flex items-center rounded-pill border border-success text-success px-2 py-1 text-xs font-semibold">COMPLETED</span></td>
+          <td class="py-2 pr-4">
+
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-warning">68.0</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-danger">-2.5</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-success">-2</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-success">-0.40</span>
+</td>
+          <td class="py-2">5 / 6</td>
+        </tr>
+      
+        
+        <tr class="border-b border-subtle hover:bg-app/5 transition-colors duration-fast">
+          <td class="py-2 pr-4 font-mono"><a class="text-accent hover:underline" href="/dashboard/jobs/2">11aaaaa</a></td>
+          <td class="py-2 pr-4 font-mono break-all">main</td>
+          <td class="py-2 pr-4">
+<span class="inline-flex items-center rounded-pill border border-success text-success px-2 py-1 text-xs font-semibold">COMPLETED</span></td>
+          <td class="py-2 pr-4">
+
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-warning">70.5</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-success">+8.5</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-success">-2</span>
+</td>
+          <td class="py-2 pr-4">
+
+<span class="font-mono text-sm text-success">-0.40</span>
+</td>
+          <td class="py-2">5 / 5</td>
+        </tr>
+      
+        
+        <tr class="border-b border-subtle hover:bg-app/5 transition-colors duration-fast">
+          <td class="py-2 pr-4 font-mono"><a class="text-accent hover:underline" href="/dashboard/jobs/1">01aaaaa</a></td>
+          <td class="py-2 pr-4 font-mono break-all">main</td>
+          <td class="py-2 pr-4">
+<span class="inline-flex items-center rounded-pill border border-success text-success px-2 py-1 text-xs font-semibold">COMPLETED</span></td>
+          <td class="py-2 pr-4">
+
+<span class="inline-flex items-center rounded-pill px-2 py-1 text-sm font-semibold text-surface bg-warning">62.0</span>
+</td>
+          <td class="py-2 pr-4"><span class="text-muted">—</span>
+</td>
+          <td class="py-2 pr-4"><span class="text-muted">—</span>
+</td>
+          <td class="py-2 pr-4"><span class="text-muted">—</span>
+</td>
+          <td class="py-2">4 / 4</td>
+        </tr>
+      
+      </tbody>
+    </table>
+  </div>
+  
+
+</section>
+
+    </main>
+  </div>
+  
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    const timeline = [{"avg_complexity": 6.5, "branch": "main", "commit_sha": "01aaaaa", "completed_at": "2026-11-26T13:02:19.135499", "findings_count": 0, "full_sha": "01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 1, "score": 62.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 4, "tests_total": 4}, {"avg_complexity": 6.1, "branch": "main", "commit_sha": "11aaaaa", "completed_at": "2026-11-27T13:02:19.135499", "findings_count": 0, "full_sha": "11aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 2, "score": 70.5, "secrets_count": 0, "tests_failed": 0, "tests_passed": 5, "tests_total": 5}, {"avg_complexity": 5.7, "branch": "main", "commit_sha": "21aaaaa", "completed_at": "2026-11-28T13:02:19.135499", "findings_count": 0, "full_sha": "21aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 3, "score": 68.0, "secrets_count": 0, "tests_failed": 1, "tests_passed": 5, "tests_total": 6}, {"avg_complexity": 5.3, "branch": "main", "commit_sha": "31aaaaa", "completed_at": "2026-11-29T13:02:19.135499", "findings_count": 0, "full_sha": "31aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 4, "score": 81.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 7, "tests_total": 7}, {"avg_complexity": 4.9, "branch": "main", "commit_sha": "41aaaaa", "completed_at": "2026-11-30T13:02:19.135499", "findings_count": 3, "full_sha": "41aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 5, "score": 88.5, "secrets_count": 1, "tests_failed": 0, "tests_passed": 8, "tests_total": 8}];
+    const css = getComputedStyle(document.documentElement);
+    const v = (name) => css.getPropertyValue(name).trim();
+    new Chart(document.getElementById("trend-chart"), {
+      type: "line",
+      data: {
+        labels: timeline.map((p) => p.commit_sha),
+        datasets: [
+          { label: "Quality score", data: timeline.map((p) => p.score), borderColor: v("--accent-primary"), yAxisID: "y" },
+          { label: "Avg complexity", data: timeline.map((p) => p.avg_complexity), borderColor: v("--status-warning"), yAxisID: "y1" },
+          { label: "Tests", data: timeline.map((p) => p.tests_total), borderColor: v("--status-success"), yAxisID: "y1" }
+        ]
+      },
+      options: {
+        maintainAspectRatio: false,
+        animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 150 },
+        color: v("--text-muted"),
+        scales: {
+          y: { min: 0, max: 100, ticks: { color: v("--text-muted") }, grid: { color: v("--border-subtle") } },
+          y1: { position: "right", beginAtZero: true, ticks: { color: v("--text-muted") }, grid: { display: false } },
+          x: { ticks: { color: v("--text-muted") }, grid: { color: v("--border-subtle") } }
+        }
+      }
+    });
+  })();
+</script>
+
+
+</body>
+</html>

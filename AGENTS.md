@@ -110,8 +110,9 @@ pytest tests/ -v
 ruff check app/ tests/
 mypy app/
 
-# UI Screenshot tests (Playwright)
-pytest tests/test_ui_screenshots.py
+# UI mocks + screenshots (Playwright; rewrites docs/design/mocks and screens)
+# One-time: .venv/bin/playwright install --with-deps chromium
+WEB2LAB_UI=1 .venv/bin/pytest tests/test_ui_screenshots.py
 ```
 
 ## 3. Layout
