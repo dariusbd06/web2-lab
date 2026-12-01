@@ -14,6 +14,10 @@
 - Q-003 · What UI framework and screenshot tool will be configured? · _answered_
 - Q-004 · What release flow and branching strategy will be followed? · _answered_
 - Q-005 · May read-only analysis (secret scan, AST complexity, git diff) run on the worker host under D-002? · _answered_
+- Q-006 · Where do per-week commit counts come from (portfolio activity chart, cramming signal)? · _investigating_
+- Q-007 · What exactly is the "cramming" signal: 70% of which commits, within 48h of what? · _investigating_
+- Q-008 · What does the "zero tests" signal measure while tests are not executed yet? · _investigating_
+- Q-009 · Portfolio visibility: what is the default, and which projects appear? · _investigating_
 
 ---
 
@@ -57,3 +61,29 @@
 - **Proposed answer:** Allow read-only parsing on the host. Remove the host-side ruff fallback, since it contradicts D-002's rejected option.
 - **Answer:** Pure read-only parsing may run on the worker host: `secrets.py` regex + entropy, `ast.parse` complexity and `git diff --shortstat`. External linters and runners (ruff, tests, audit tools) run only inside Ephemeral Containers per D-002. The host-side `ruff` subprocess fallback in `run_sandbox_analysis` is removed: when Docker is unavailable, lint is skipped with a warning.
 - **Recorded as:** D-002 (clarification pending as a PROPOSAL)
+
+## Q-006 · Where do per-week commit counts come from (portfolio activity chart, cramming signal)?
+- **Status:** investigating
+- **Blocks:** Stage 5 portfolio activity chart; the professor's "cramming" risk signal
+- **Who answers:** user
+- **Context:** The webhook creates one AnalysisJob per push and stores no per-commit data, so the database has no commit counts or commit timestamps today. Options: (a) store each push's `commits[]` count and timestamps from the webhook payload; (b) fetch commit history from the GitHub API (C-005, rate-limited); (c) count analysed pushes instead of commits.
+- **Proposed answer:** (a): store push commit counts and timestamps from the webhook in a new table. This needs no extra GitHub calls.
+
+## Q-007 · What exactly is the "cramming" signal: 70% of which commits, within 48h of what?
+- **Status:** investigating
+- **Blocks:** professor risk signals
+- **Who answers:** user
+- **Context:** The requested rule is "> 70% of commits in the last 48h". It doesn't say whether the 48h window ends now or at a class deadline (`ClassGroup` has no deadline field), or which total period the 70% is measured against. The CONTEXT.md definition of „Semnal de Risc” (quality decline, unresolved critical vulnerabilities, repeated test failures) also differs from the three requested signals.
+
+## Q-008 · What does the "zero tests" signal measure while tests are not executed yet?
+- **Status:** investigating
+- **Blocks:** professor risk signals
+- **Who answers:** user
+- **Context:** `run_analysis` hardcodes `tests = {passed: 0, failed: 0, total: 0}`, and `enabled_tests` is never used. A "zero tests" signal would therefore flag every repository. Options: run tests in the container first (a separate stage), or define the signal as "no test files detected" (read-only host parsing, allowed by Q-005).
+
+## Q-009 · Portfolio visibility: what is the default, and which projects appear?
+- **Status:** investigating
+- **Blocks:** Stage 5 public portfolio (`/u/{username}`)
+- **Who answers:** user
+- **Context:** A new `User` setting is needed for public visibility (404 when off). It is open whether the setting defaults to on or off for existing users, and whether every connected repository is shown or only those marked public per repository.
+
