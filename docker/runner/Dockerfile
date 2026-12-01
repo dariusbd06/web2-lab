@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     nodejs \
     npm \
     php-cli \
+    phpunit \
     composer \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*

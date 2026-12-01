@@ -5,7 +5,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict
 
 import pytest
-from app.services.risk import compute_repo_risk
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -15,6 +14,7 @@ from app.models.class_group import ClassGroup, ClassStudent
 from app.models.commit_event import CommitEvent
 from app.models.repository import Repository
 from app.models.user import User
+from app.services.risk import compute_repo_risk
 
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
 

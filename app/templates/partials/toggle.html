@@ -1,0 +1,7 @@
+{% set on = repo[field] %}
+<button type="button" role="switch" aria-checked="{{ 'true' if on else 'false' }}"
+        hx-post="/dashboard/repos/{{ repo.id }}/toggle/{{ field }}" hx-swap="outerHTML"
+        class="inline-flex items-center gap-2 rounded-pill border px-3 py-1 text-sm transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent {{ 'border-accent text-accent' if on else 'border-subtle text-muted' }}">
+  <span aria-hidden="true" class="inline-block h-2 w-2 rounded-pill {{ 'bg-accent' if on else 'bg-subtle' }}"></span>
+  {{ label }}<span class="sr-only">: {{ 'on' if on else 'off' }}</span>
+</button>

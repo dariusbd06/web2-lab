@@ -5,6 +5,10 @@ from app.api.health import router as health_router
 from app.api.router import api_router
 from app.auth.router import router as auth_router
 from app.config import get_settings
+from app.web.admin import router as admin_pages
+from app.web.classes import router as class_pages
+from app.web.dashboard import router as dashboard_pages
+from app.web.portfolio import router as portfolio_pages
 
 settings = get_settings()
 
@@ -33,6 +37,10 @@ app.include_router(auth_router, prefix="/auth", tags=["Auth"])
 
 # API router
 app.include_router(api_router, prefix="/api")
+
+# Server-rendered pages (Jinja2 + HTMX, D-001)
+for pages in (dashboard_pages, portfolio_pages, class_pages, admin_pages):
+    app.include_router(pages, tags=["Pages"], include_in_schema=False)
 
 
 @app.get("/", summary="Root index")

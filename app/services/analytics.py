@@ -94,7 +94,8 @@ def get_repo_trend_timeline(
     if branch:
         query = query.filter(AnalysisJob.branch == branch)
 
-    jobs = query.order_by(AnalysisJob.completed_at.asc()).limit(limit).all()
+    # The latest `limit` jobs, returned oldest first
+    jobs = list(reversed(query.order_by(AnalysisJob.id.desc()).limit(limit).all()))
 
     timeline: List[Dict[str, Any]] = []
     for j in jobs:
@@ -112,6 +113,7 @@ def get_repo_trend_timeline(
             "secrets_count": secrets_count,
             "tests_passed": metrics.get("tests", {}).get("passed", 0),
             "tests_failed": metrics.get("tests", {}).get("failed", 0),
+            "tests_total": metrics.get("tests", {}).get("total", 0),
             "avg_complexity": metrics.get("complexity", {}).get("avg", 1.0),
         })
 

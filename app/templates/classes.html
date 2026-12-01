@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "macros.html" import card %}
+{% block title %}Classes{% endblock %}
+{% block content %}
+{% call card() %}
+  <h1 class="text-3xl font-bold leading-tight">Classes</h1>
+  {% if classes %}
+  <ul class="divide-y divide-subtle">
+    {% for c in classes %}
+    <li class="py-3 flex flex-wrap items-center justify-between gap-2">
+      <a class="font-semibold hover:text-accent transition-colors duration-fast break-all" href="/classes/{{ c.id }}">{{ c.name }}</a>
+      <span class="text-sm text-muted">{{ c.students | length }} students{% if c.deadline %} · deadline {{ c.deadline.strftime("%Y-%m-%d %H:%M") }} UTC{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-muted">No classes yet. Create the first one below.</p>
+  {% endif %}
+{% endcall %}
+
+{% call card("New class") %}
+  <form method="post" action="/classes" class="grid gap-4 sm:grid-cols-3 items-end">
+    <label class="grid gap-1 text-sm">Name
+      <input name="name" required maxlength="255" class="rounded-card border border-subtle bg-surface px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"></label>
+    <label class="grid gap-1 text-sm">Description
+      <input name="description" class="rounded-card border border-subtle bg-surface px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"></label>
+    <label class="grid gap-1 text-sm">Deadline (UTC, optional)
+      <input type="datetime-local" name="deadline" class="rounded-card border border-subtle bg-surface px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"></label>
+    <button class="sm:col-span-3 justify-self-start rounded-card bg-accent px-4 py-2 text-sm font-semibold text-surface hover:opacity-90 transition-opacity duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Create class</button>
+  </form>
+{% endcall %}
+{% endblock %}

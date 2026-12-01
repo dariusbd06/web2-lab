@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}web2-lab{% endblock %} · web2-lab</title>
+  <style>
+    /* DESIGN.md tokens (DS-001). Light values, then dark values; never inverted. */
+    :root {
+      --bg-primary: #0f172a; --bg-surface: #ffffff; --text-primary: #0f172a;
+      --text-muted: #64748b; --border-subtle: #e2e8f0; --status-success: #16a34a;
+      --status-warning: #ca8a04; --status-danger: #dc2626; --accent-primary: #2563eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #020617; --bg-surface: #1e293b; --text-primary: #f8fafc;
+        --text-muted: #94a3b8; --border-subtle: #334155; --status-success: #22c55e;
+        --status-warning: #eab308; --status-danger: #ef4444; --accent-primary: #3b82f6;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    // Token -> Tailwind name: bg-primary=app, bg-surface=surface, text-primary=ink,
+    // text-muted=muted, border-subtle=subtle, status-*=success|warning|danger, accent-primary=accent
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            app: "var(--bg-primary)", surface: "var(--bg-surface)", ink: "var(--text-primary)",
+            muted: "var(--text-muted)", subtle: "var(--border-subtle)",
+            success: "var(--status-success)", warning: "var(--status-warning)",
+            danger: "var(--status-danger)", accent: "var(--accent-primary)"
+          },
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"], mono: ["JetBrains Mono", "monospace"] },
+          borderRadius: { card: "0.5rem", pill: "9999px" },
+          boxShadow: { subtle: "0 1px 3px 0 rgb(0 0 0 / 0.1)" },
+          transitionDuration: { fast: "150ms" }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-app font-sans text-base leading-normal text-ink min-h-screen">
+  <div class="mx-auto max-w-6xl px-4 py-6 space-y-6">
+    <header class="bg-surface rounded-card shadow-subtle border border-subtle px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
+      <a href="{{ '/dashboard' if user else '/' }}" class="text-lg font-semibold">web2-lab</a>
+      {% if user %}
+      <nav aria-label="Main" class="flex flex-wrap items-center gap-4 text-sm">
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/dashboard">Dashboard</a>
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/u/{{ user.username }}">Portfolio</a>
+        {% if user.role in ("profesor", "admin") %}
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/classes">Classes</a>
+        {% endif %}
+        {% if user.role == "admin" %}
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/admin">Admin</a>
+        {% endif %}
+        <span class="text-muted">{{ user.username }} · {{ user.role }}</span>
+      </nav>
+      {% endif %}
+    </header>
+    <main class="space-y-6">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

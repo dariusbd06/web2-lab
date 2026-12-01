@@ -2,6 +2,7 @@ import ast
 import json
 import logging
 import os
+import re
 import subprocess
 from typing import Any, Dict, List, Set, Tuple
 
@@ -240,3 +241,60 @@ def calculate_quality_score(
     score -= secret_findings_count * 30.0
 
     return max(0.0, min(100.0, round(score, 1)))
+
+
+_PYTEST_COUNT = re.compile(r"(\d+) (passed|failed|errors?)\b")
+_JEST_SUMMARY = re.compile(r"^Tests:\s+(.*\d+ total)", re.M)
+_MOCHA = re.compile(r"^\s*(\d+) (passing|failing)\b", re.M)
+_TAP = re.compile(r"^# (pass|fail) (\d+)\s*$", re.M)
+_PHPUNIT_OK = re.compile(r"^OK \((\d+) tests?,", re.M)
+_PHPUNIT_FAIL = re.compile(r"^Tests: (\d+), Assertions: \d+(.*)$", re.M)
+
+
+def parse_test_output(output: str) -> Dict[str, int]:
+    """Extract passed/failed/total from pytest, Jest, Mocha, node:test (TAP) or PHPUnit
+    summaries (D-008). Unknown output or no tests gives zeros."""
+    passed = failed = 0
+
+    jest = _JEST_SUMMARY.findall(output)
+    mocha = _MOCHA.findall(output)
+    tap = _TAP.findall(output)
+    php_ok = _PHPUNIT_OK.findall(output)
+    php_fail = _PHPUNIT_FAIL.findall(output)
+    pytest_lines = [
+        line for line in output.splitlines()
+        if re.search(r"\bin \d+(\.\d+)?s\b", line) and _PYTEST_COUNT.search(line)
+    ]
+
+    if jest:
+        for n, kind in re.findall(r"(\d+) (passed|failed)", jest[-1]):
+            if kind == "passed":
+                passed = int(n)
+            else:
+                failed = int(n)
+    elif php_fail:
+        total, rest = php_fail[-1]
+        failed = sum(int(n) for n in re.findall(r"(?:Failures|Errors): (\d+)", rest))
+        passed = int(total) - failed
+    elif php_ok:
+        passed = int(php_ok[-1])
+    elif mocha:
+        for n, kind in mocha:
+            if kind == "passing":
+                passed = int(n)
+            else:
+                failed = int(n)
+    elif tap:
+        for kind, n in tap:
+            if kind == "pass":
+                passed = int(n)
+            else:
+                failed = int(n)
+    elif pytest_lines:
+        for n, kind in _PYTEST_COUNT.findall(pytest_lines[-1]):
+            if kind == "passed":
+                passed += int(n)
+            else:
+                failed += int(n)
+
+    return {"passed": passed, "failed": failed, "total": passed + failed}

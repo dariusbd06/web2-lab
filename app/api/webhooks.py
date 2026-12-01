@@ -7,13 +7,12 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
-from app.analyzer.docker import kill_container_if_active
 from app.config import Settings, get_settings
 from app.db.session import get_db
-from app.models.analysis import AnalysisJob
 from app.models.repository import Repository
-from app.worker.queue import enqueue_analysis_job
-from app.worker.redis import check_and_set_delivery_id, mark_job_cancelled
+from app.services.activity import record_push_commits
+from app.services.analysis_queue import queue_analysis
+from app.worker.redis import check_and_set_delivery_id
 
 logger = logging.getLogger(__name__)
 
@@ -167,41 +166,18 @@ async def github_webhook(
         db.commit()
         db.refresh(repo)
 
-    # Stale Job Cancellation (D-003):
-    # Cancel previous queued or running jobs on the same repo and branch
-    active_jobs = db.query(AnalysisJob).filter(
-        AnalysisJob.repository_id == repo.id,
-        AnalysisJob.branch == branch,
-        AnalysisJob.status.in_(["QUEUED", "RUNNING"]),
-    ).all()
+    # D-006: record push commits (deduplicated by SHA) for activity and risk signals
+    if x_github_event == "push":
+        record_push_commits(db, repo.id, payload.get("commits") or [])
 
-    for old_job in active_jobs:
-        old_job.status = "CANCELLED"
-        mark_job_cancelled(old_job.id)
-        if old_job.container_id:
-            kill_container_if_active(old_job.container_id)
-        logger.info("Cancelled obsolete job %d on branch %s", old_job.id, branch)
-
-    # Create new analysis job record in PostgreSQL
-    new_job = AnalysisJob(
-        repository_id=repo.id,
+    # Cancels stale jobs on the branch (D-003), creates and enqueues the new one
+    new_job = queue_analysis(
+        db,
+        repo,
         commit_sha=commit_sha,
         branch=branch,
-        pr_number=pr_number,
-        delivery_id=x_github_delivery,
-        status="QUEUED",
         triggered_by=x_github_event,
-    )
-    db.add(new_job)
-    db.commit()
-    db.refresh(new_job)
-
-    # Enqueue job into RQ Queue
-    enqueue_analysis_job(
-        job_id=new_job.id,
-        repository_id=repo.id,
-        commit_sha=commit_sha,
-        branch=branch,
+        pr_number=pr_number,
         delivery_id=x_github_delivery,
     )
 

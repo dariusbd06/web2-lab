@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "macros.html" import card, status_pill %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+{% call card() %}<h1 class="text-3xl font-bold leading-tight">Admin</h1>{% endcall %}
+
+{% call card("Active jobs") %}
+  <p class="text-sm text-muted">A RUNNING job is flagged as stuck after {{ stuck_minutes }} minutes.</p>
+  {% if active %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="text-left text-muted border-b border-subtle"><tr><th class="py-2 pr-4">Job</th><th class="py-2 pr-4">Repository</th><th class="py-2 pr-4">Commit</th><th class="py-2 pr-4">Status</th><th class="py-2">Started</th></tr></thead>
+      <tbody>
+      {% for a in active %}{% set j = a.job %}
+        <tr data-job-id="{{ j.id }}" data-stuck="{{ 'true' if a.stuck else 'false' }}" class="border-b border-subtle {{ 'bg-danger/5' if a.stuck else '' }}">
+          <td class="py-2 pr-4 font-mono">#{{ j.id }}</td>
+          <td class="py-2 pr-4 break-all">{{ j.repository.full_name }}</td>
+          <td class="py-2 pr-4 font-mono">{{ j.commit_sha[:7] }} <span class="text-muted break-all">{{ j.branch }}</span></td>
+          <td class="py-2 pr-4">{{ status_pill(j.status) }}{% if a.stuck %} <span class="text-xs font-semibold text-danger">stuck</span>{% endif %}</td>
+          <td class="py-2 text-muted">{{ j.started_at.strftime("%Y-%m-%d %H:%M:%S") if j.started_at else "—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="text-muted">No queued or running jobs.</p>{% endif %}
+{% endcall %}
+
+{% call card("Users") %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="text-left text-muted border-b border-subtle"><tr><th class="py-2 pr-4">User</th><th class="py-2">Role</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">{{ u.username }}</td><td class="py-2">{% set saved = false %}{% include "partials/role_form.html" %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endcall %}
+{% endblock %}

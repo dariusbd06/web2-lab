@@ -4,7 +4,6 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 import pytest
-from app.services.badges import badge_cache_key, render_badge_svg
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -12,6 +11,7 @@ import app.worker.tasks as tasks
 from app.models.analysis import AnalysisJob
 from app.models.repository import Repository
 from app.models.user import User
+from app.services.badges import badge_cache_key, render_badge_svg
 from app.worker.redis import get_redis_client
 
 
@@ -106,7 +106,9 @@ def test_unknown_repo_and_unknown_type_return_404_svg(client: TestClient, repo: 
         assert "not found" in resp.text
 
 
-def test_inactive_repo_returns_404(client: TestClient, db_session: Session, repo: Repository) -> None:
+def test_inactive_repo_returns_404(
+    client: TestClient, db_session: Session, repo: Repository
+) -> None:
     repo.is_active = False
     db_session.commit()
     assert client.get("/api/badges/badge-dev/shiny/quality.svg").status_code == 404
@@ -126,7 +128,9 @@ def test_etag_if_none_match_returns_304(
     assert second.content == b""
 
 
-def test_badge_is_cached_in_redis(client: TestClient, db_session: Session, repo: Repository) -> None:
+def test_badge_is_cached_in_redis(
+    client: TestClient, db_session: Session, repo: Repository
+) -> None:
     add_completed_job(db_session, repo, 91.0)
     client.get("/api/badges/badge-dev/shiny/quality.svg")
 

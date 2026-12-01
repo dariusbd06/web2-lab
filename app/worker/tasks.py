@@ -13,6 +13,7 @@ from app.analyzer.checks import (
     calculate_quality_score,
     detect_languages,
     parse_ruff_output,
+    parse_test_output,
 )
 from app.analyzer.sandbox import run_container_command, shallow_clone_repo
 from app.analyzer.secrets import scan_directory_for_secrets
@@ -21,6 +22,7 @@ from app.models.analysis import AnalysisFinding, AnalysisJob
 from app.models.repository import Repository
 from app.models.user import User
 from app.services.analytics import compute_commit_comparison, get_previous_completed_job
+from app.services.badges import invalidate_repo_badges
 from app.services.pr_commenter import post_or_update_pr_comment
 from app.worker.queue import TransientInfrastructureError, transient_retries_remaining
 from app.worker.redis import (
@@ -32,6 +34,17 @@ from app.worker.redis import (
 logger = logging.getLogger(__name__)
 
 RUFF_COMMAND = ["ruff", "check", "--output-format=json", "."]
+
+# D-008: test runners execute only inside the Ephemeral Container (--network=none).
+# The workspace is read-only, so caches and npm's HOME go to the container's /tmp.
+TEST_COMMANDS: Dict[str, List[str]] = {
+    "python": ["sh", "-c", "python -m pytest -q -p no:cacheprovider 2>&1"],
+    "javascript": ["sh", "-c", "HOME=/tmp npm test --ignore-scripts 2>&1"],
+    "php": [
+        "sh", "-c",
+        "if [ -x vendor/bin/phpunit ]; then vendor/bin/phpunit 2>&1; else phpunit 2>&1; fi",
+    ],
+}
 
 
 def _mark_cancelled(db: Session, job: AnalysisJob) -> Dict[str, Any]:
@@ -133,10 +146,27 @@ def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
                 return _mark_cancelled(db, job)
             all_findings.extend(parse_ruff_output(logs))
 
+        # 6. Tests inside the Ephemeral Container (D-008)
+        if repo.enabled_tests:
+            for language in languages:
+                if language == "javascript" and not os.path.exists(
+                    os.path.join(temp_dir, "package.json")
+                ):
+                    continue
+                command = TEST_COMMANDS.get(language)
+                if command is None:
+                    continue
+                output = run_container_command(job, db, temp_dir, command)
+                if output is None:
+                    return _mark_cancelled(db, job)
+                counts = parse_test_output(output)
+                for key in test_metrics:
+                    test_metrics[key] += counts[key]
+
         if is_job_cancelled(job_id):
             return _mark_cancelled(db, job)
 
-        # 6. Quality score, metrics and commit-to-commit comparison
+        # 7. Quality score, metrics and commit-to-commit comparison
         secret_count = sum(1 for f in all_findings if f["category"] == "secret")
         lint_count = sum(1 for f in all_findings if f["category"] == "lint")
         score = calculate_quality_score(
@@ -203,8 +233,9 @@ def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
             f"Findings: {len(all_findings)} (Secrets: {secret_count}, Lint: {lint_count})."
         )
         db.commit()
+        invalidate_repo_badges(repo.full_name)  # C-006
 
-        # 7. Automated GitHub PR comment (C-005)
+        # 8. Automated GitHub PR comment (C-005)
         if job.pr_number and not is_job_cancelled(job_id):
             post_or_update_pr_comment(
                 job=job,

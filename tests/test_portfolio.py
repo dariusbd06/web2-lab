@@ -2,7 +2,6 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from app.services.activity import weekly_commit_counts
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -10,6 +9,7 @@ from app.models.analysis import AnalysisJob
 from app.models.commit_event import CommitEvent
 from app.models.repository import Repository
 from app.models.user import User
+from app.services.activity import weekly_commit_counts
 
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)  # a Tuesday
 
@@ -34,7 +34,7 @@ def dev(db_session: Session) -> User:
             repository_id=repo.id, commit_sha=f"{i}" * 40, branch="main", status="COMPLETED",
             score=88.0, completed_at=NOW,
             metrics={"languages": ["python", "javascript"] if public else ["php"],
-                     "diff": {"lines_added": 999, "lines_removed": 5}},
+                     "diff": {"lines_added": 48213, "lines_removed": 5}},
         ))
         for d in range(3):
             db_session.add(CommitEvent(
@@ -60,7 +60,7 @@ def test_portfolio_renders_public_projects_stack_badges_and_commit_activity(
     assert "/api/badges/folio-dev/open-proj/quality.svg" in html
     assert "Commits per week" in html
     assert "lines of code" not in html.lower()
-    assert "999" not in html  # diff line counts never shown
+    assert "48213" not in html  # diff line counts never shown
 
 
 def test_portfolio_disabled_returns_404(client: TestClient, db_session: Session, dev: User) -> None:

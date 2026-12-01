@@ -1,0 +1,70 @@
+"""Admin view: user roles and worker job monitoring (D-005)."""
+from datetime import datetime, timedelta, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
+from fastapi.responses import HTMLResponse, Response
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.db.session import get_db
+from app.models.analysis import AnalysisJob
+from app.models.user import User
+from app.services.activity import as_utc
+from app.web.deps import page_role, templates
+
+router = APIRouter()
+
+admin_only = page_role("admin")
+ROLES = ("developer", "profesor", "admin")
+
+
+def stuck_after() -> timedelta:
+    # A RUNNING job older than 3x the container timeout has outlived lint + tests
+    return timedelta(seconds=3 * get_settings().ANALYSIS_TIMEOUT_SECONDS)
+
+
+@router.get("/admin", response_class=HTMLResponse)
+def admin_home(
+    request: Request, user: User = Depends(admin_only), db: Session = Depends(get_db)
+) -> Response:
+    users = db.query(User).order_by(User.username).all()
+    jobs = (
+        db.query(AnalysisJob)
+        .filter(AnalysisJob.status.in_(["QUEUED", "RUNNING"]))
+        .order_by(AnalysisJob.id)
+        .all()
+    )
+    now = datetime.now(timezone.utc)
+    limit = stuck_after()
+    active = [
+        {
+            "job": j,
+            "stuck": j.status == "RUNNING" and j.started_at is not None
+            and now - as_utc(j.started_at) > limit,
+        }
+        for j in jobs
+    ]
+    return templates.TemplateResponse(
+        request, "admin.html",
+        {"user": user, "users": users, "active": active, "roles": ROLES,
+         "stuck_minutes": int(limit.total_seconds() // 60)},
+    )
+
+
+@router.post("/admin/users/{user_id}/role", response_class=HTMLResponse)
+def change_role(
+    request: Request,
+    user_id: int,
+    role: Literal["developer", "profesor", "admin"] = Form(...),
+    user: User = Depends(admin_only),
+    db: Session = Depends(get_db),
+) -> Response:
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    target.role = role
+    db.commit()
+    return templates.TemplateResponse(
+        request, "partials/role_form.html", {"u": target, "roles": ROLES, "saved": True}
+    )

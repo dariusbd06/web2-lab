@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "macros.html" import card, score_pill, status_pill, delta %}
+{% block title %}{{ repo.full_name }}{% endblock %}
+{% block content %}
+{% call card() %}
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+      <p class="text-sm text-muted"><a class="hover:text-accent" href="/dashboard">Dashboard</a> /</p>
+      <h1 class="text-3xl font-bold leading-tight break-all">{{ repo.full_name }}</h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <img src="/api/badges/{{ repo.full_name }}/quality.svg" alt="quality badge" height="20">
+      <img src="/api/badges/{{ repo.full_name }}/tests.svg" alt="tests badge" height="20">
+    </div>
+  </div>
+{% endcall %}
+
+{% call card("Trends") %}
+  {% if timeline %}
+  <div class="relative h-72"><canvas id="trend-chart" aria-label="Quality score, cyclomatic complexity and test count per commit" role="img"></canvas></div>
+  {% else %}
+  <p class="text-muted">Trends appear after the first completed analysis.</p>
+  {% endif %}
+{% endcall %}
+
+{% call card("Commit history") %}
+  {% if jobs %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="text-left text-muted border-b border-subtle">
+        <tr><th class="py-2 pr-4">Commit</th><th class="py-2 pr-4">Branch</th><th class="py-2 pr-4">Status</th><th class="py-2 pr-4">Score</th><th class="py-2 pr-4">Δ score</th><th class="py-2 pr-4">Δ lint</th><th class="py-2 pr-4">Δ complexity</th><th class="py-2">Tests</th></tr>
+      </thead>
+      <tbody>
+      {% for job in jobs %}
+        {% set m = job.metrics or {} %}{% set c = m.get("comparison", {}) %}{% set t = m.get("tests", {}) %}
+        <tr class="border-b border-subtle hover:bg-app/5 transition-colors duration-fast">
+          <td class="py-2 pr-4 font-mono"><a class="text-accent hover:underline" href="/dashboard/jobs/{{ job.id }}">{{ job.commit_sha[:7] }}</a></td>
+          <td class="py-2 pr-4 font-mono break-all">{{ job.branch }}</td>
+          <td class="py-2 pr-4">{{ status_pill(job.status) }}</td>
+          <td class="py-2 pr-4">{{ score_pill(job.score) if job.status == "COMPLETED" else "—" }}</td>
+          <td class="py-2 pr-4">{{ delta(c.get("score_delta") if c.get("has_previous") else none) }}</td>
+          <td class="py-2 pr-4">{{ delta(c.get("lint_issues_delta") if c.get("has_previous") else none, 0, True) }}</td>
+          <td class="py-2 pr-4">{{ delta(c.get("avg_complexity_delta") if c.get("has_previous") else none, 2, True) }}</td>
+          <td class="py-2">{% if t %}{{ t.get("passed", 0) }} / {{ t.get("total", 0) }}{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted">No analyses yet.</p>
+  {% endif %}
+{% endcall %}
+{% endblock %}
+
+{% block scripts %}
+{% if timeline %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    const timeline = {{ timeline | tojson }};
+    const css = getComputedStyle(document.documentElement);
+    const v = (name) => css.getPropertyValue(name).trim();
+    new Chart(document.getElementById("trend-chart"), {
+      type: "line",
+      data: {
+        labels: timeline.map((p) => p.commit_sha),
+        datasets: [
+          { label: "Quality score", data: timeline.map((p) => p.score), borderColor: v("--accent-primary"), yAxisID: "y" },
+          { label: "Avg complexity", data: timeline.map((p) => p.avg_complexity), borderColor: v("--status-warning"), yAxisID: "y1" },
+          { label: "Tests", data: timeline.map((p) => p.tests_total), borderColor: v("--status-success"), yAxisID: "y1" }
+        ]
+      },
+      options: {
+        maintainAspectRatio: false,
+        animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 150 },
+        color: v("--text-muted"),
+        scales: {
+          y: { min: 0, max: 100, ticks: { color: v("--text-muted") }, grid: { color: v("--border-subtle") } },
+          y1: { position: "right", beginAtZero: true, ticks: { color: v("--text-muted") }, grid: { display: false } },
+          x: { ticks: { color: v("--text-muted") }, grid: { color: v("--border-subtle") } }
+        }
+      }
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

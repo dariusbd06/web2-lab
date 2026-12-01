@@ -1,0 +1,7 @@
+<form id="role-{{ u.id }}" hx-post="/admin/users/{{ u.id }}/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex items-center gap-2">
+  <label class="sr-only" for="role-select-{{ u.id }}">Role for {{ u.username }}</label>
+  <select id="role-select-{{ u.id }}" name="role" class="rounded-card border border-subtle bg-surface px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+    {% for r in roles %}<option value="{{ r }}" {{ 'selected' if u.role == r }}>{{ r }}</option>{% endfor %}
+  </select>
+  {% if saved %}<span class="text-xs text-success" role="status">Saved</span>{% endif %}
+</form>
