@@ -11,8 +11,13 @@ from app.models.repository import Repository
 from app.models.user import User
 from app.services.analysis_queue import queue_analysis
 from app.services.analytics import get_repo_trend_timeline
-from app.services.github import GitHubService
-from app.services.repositories import connect, find_repository
+from app.services.repositories import (
+    RepositoryTaken,
+    administered_repos,
+    claimable_record,
+    connect,
+    github_details,
+)
 from app.web.deps import page_user, templates
 
 router = APIRouter()
@@ -29,20 +34,9 @@ TOGGLES = {
 
 CONNECT_ERRORS = {
     "unavailable": "That repository is not available. You need admin access to it on GitHub.",
-    "taken": "Another user has already connected that repository. Ask your admin for help.",
+    "taken": "That repository is already connected. Ask your admin for help.",
     "github": "Could not reach GitHub. Try again in a moment.",
 }
-
-
-def administered_repos(user: User) -> list[dict]:
-    """The user's GitHub repositories they may add a webhook to."""
-    repos = GitHubService(access_token=user.github_access_token).list_user_repos()
-    return [r for r in repos if r.get("permissions", {}).get("admin")]
-
-
-def taken_by_other(repo: Repository | None, user: User) -> bool:
-    # Webhook-created stubs have no secret and disconnected repos are inactive: both are free
-    return bool(repo and repo.owner_id != user.id and repo.is_active and repo.webhook_secret)
 
 
 def owned_repo(db: Session, repo_id: int, user: User) -> Repository:
@@ -61,6 +55,20 @@ def latest_job(db: Session, repo_id: int, completed: bool = False) -> AnalysisJo
     return query.order_by(AnalysisJob.id.desc()).first()
 
 
+def rerun_source(db: Session, repo: Repository) -> AnalysisJob | None:
+    """The completed analysis of the default branch that "Re-run analysis" repeats."""
+    return (
+        db.query(AnalysisJob)
+        .filter(
+            AnalysisJob.repository_id == repo.id,
+            AnalysisJob.branch == repo.default_branch,
+            AnalysisJob.status == "COMPLETED",
+        )
+        .order_by(AnalysisJob.id.desc())
+        .first()
+    )
+
+
 @router.get("/dashboard", response_class=HTMLResponse)
 def dashboard(
     request: Request,
@@ -77,7 +85,8 @@ def dashboard(
         .all()
     )
     rows = [
-        {"repo": r, "job": latest_job(db, r.id), "scored": latest_job(db, r.id, completed=True)}
+        {"repo": r, "job": latest_job(db, r.id), "scored": latest_job(db, r.id, completed=True),
+         "can_rerun": rerun_source(db, r) is not None}
         for r in repos
     ]
     return templates.TemplateResponse(
@@ -98,13 +107,15 @@ def connect_list(
     items = []
     try:
         for gh in administered_repos(user):
-            repo = find_repository(db, gh["id"], gh["full_name"])
-            if taken_by_other(repo, user):
+            try:
+                repo = claimable_record(db, user, gh)
+            except RepositoryTaken:
                 state = "taken"
-            elif repo and repo.is_active and repo.owner_id == user.id:
-                state = "connected" if repo.github_hook_id else "retry"
             else:
-                state = "available"
+                if repo and repo.is_active and repo.owner_id == user.id:
+                    state = "connected" if repo.github_hook_id else "retry"
+                else:
+                    state = "available"
             items.append({"id": gh["id"], "full_name": gh["full_name"],
                           "private": gh.get("private", False), "state": state})
     except httpx.HTTPError:
@@ -130,13 +141,10 @@ def connect_from_dashboard(
         gh = next((r for r in administered_repos(user) if r["id"] == github_repo_id), None)
         if gh is None:
             return back("connect_error=unavailable")
-        existing = find_repository(db, gh["id"], gh["full_name"])
-        if taken_by_other(existing, user):
-            return back("connect_error=taken")
-        details = {"github_repo_id": gh["id"], "name": gh["name"], "full_name": gh["full_name"],
-                   "clone_url": gh["clone_url"],
-                   "default_branch": gh.get("default_branch") or "main"}
-        repo, hook_added = connect(db, user, settings, details, existing)
+        existing = claimable_record(db, user, gh)
+        repo, hook_added = connect(db, user, settings, github_details(gh), existing)
+    except RepositoryTaken:
+        return back("connect_error=taken")
     except httpx.HTTPError:
         return back("connect_error=github")
     return back(f"connected={repo.id}" + ("" if hook_added else "&webhook=missing"))
@@ -195,16 +203,7 @@ def trigger_analysis(
 ) -> Response:
     """Re-run the analysis of the latest analysed commit on the default branch."""
     repo = owned_repo(db, repo_id, user)
-    last = (
-        db.query(AnalysisJob)
-        .filter(
-            AnalysisJob.repository_id == repo.id,
-            AnalysisJob.branch == repo.default_branch,
-            AnalysisJob.status == "COMPLETED",
-        )
-        .order_by(AnalysisJob.id.desc())
-        .first()
-    )
+    last = rerun_source(db, repo)
     if last is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

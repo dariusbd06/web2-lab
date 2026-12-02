@@ -120,6 +120,8 @@ def seed(db: Session) -> Dict[str, Any]:
                                commit_sha=f"{w:02d}{c:02d}".ljust(40, "b"),
                                committed_at=NOW - timedelta(weeks=11 - w, hours=c * 5)))
 
+    _repo(db, dev, "waiting-for-first-push", 91005)
+
     leaky = _repo(db, s1, "lab-03", 91003)
     _jobs(db, leaky, [71.0, 58.0], secrets_last=1, tests_last=0)
     crammed = _repo(db, s2, "lab-03", 91004)

@@ -1,4 +1,4 @@
-"""POST /api/repositories/connect cannot take over repositories; Re-run needs a completed Analiză."""
+"""API connect cannot take over repositories; Re-run needs a completed Analiză."""
 from typing import Any, Dict, List
 
 import httpx

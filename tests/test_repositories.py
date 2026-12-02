@@ -1,9 +1,11 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.auth.session import create_session
 from app.models.repository import Repository
 from app.models.user import User
+from app.services.github import GitHubService
 
 
 def test_list_github_repositories(client: TestClient, db_session: Session):
@@ -26,7 +28,14 @@ def test_list_github_repositories(client: TestClient, db_session: Session):
     assert repos[0]["name"] == "sample-repo"
 
 
-def test_connect_and_disconnect_repository(client: TestClient, db_session: Session):
+def test_connect_and_disconnect_repository(
+    client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(GitHubService, "list_user_repos", lambda self: [{
+        "id": 99001, "name": "my-cool-app", "full_name": "connect-tester/my-cool-app",
+        "clone_url": "https://github.com/connect-tester/my-cool-app.git",
+        "default_branch": "main", "permissions": {"admin": True},
+    }])
     user = User(
         github_id=5002,
         username="connect-tester",

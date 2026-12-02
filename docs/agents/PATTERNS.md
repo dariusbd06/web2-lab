@@ -69,7 +69,7 @@
 ## PATTERN-008 · HTMX dialog: native dialog element, partial always answers 200, plain form POST with redirect
 - **Status:** candidate
 - **Date:** 2026-12-03
-- **How:** Un dialog folosește elementul nativ `<dialog>` deschis cu `showModal()`; conținutul se încarcă prin `hx-get` într-un partial. Ruta partialului răspunde cu 200 și când un serviciu extern pică (HTMX nu inserează răspunsurile de eroare). Acțiunea din dialog e un formular POST obișnuit care redirecționează cu `303` înapoi la pagină, unde un mesaj arată rezultatul. Din browser vine doar identificatorul; restul datelor se citesc pe server de la sursă.
+- **How:** Un dialog folosește elementul nativ `<dialog>` deschis cu `showModal()`; conținutul se încarcă prin `hx-get` într-un partial. Ruta partialului răspunde cu 200 și când un serviciu extern pică (HTMX nu inserează răspunsurile de eroare). Acțiunea din dialog e un formular POST obișnuit care redirecționează cu `303` înapoi la pagină, unde un mesaj arată rezultatul. Din browser vine doar identificatorul; restul datelor se citesc pe server de la sursă (regula din `app/services/repositories.py`, folosită și de API).
 - **Example:** Vezi `app/web/dashboard.py`, `app/templates/dashboard.html`, `app/templates/partials/connect_list.html` și `tests/test_connect_ui.py`.
 - **Source:** agent · confidence medium
 

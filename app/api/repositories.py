@@ -1,5 +1,6 @@
 from typing import Any, Dict, List, Optional
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -10,7 +11,13 @@ from app.db.session import get_db
 from app.models.repository import Repository
 from app.models.user import User
 from app.services.github import GitHubService
-from app.services.repositories import connect
+from app.services.repositories import (
+    RepositoryTaken,
+    administered_repos,
+    claimable_record,
+    connect,
+    github_details,
+)
 
 router = APIRouter()
 
@@ -88,13 +95,35 @@ def connect_repository(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> Dict[str, Any]:
-    """Connect a GitHub repository, generate unique webhook secret, and register GitHub hook."""
-    # Check if already connected by this user
-    existing = db.query(Repository).filter(
-        Repository.full_name == payload.full_name,
-    ).first()
+    """Connect a GitHub repository, generate unique webhook secret, and register GitHub hook.
 
-    repo, _ = connect(db, current_user, settings, payload.model_dump(), existing)
+    The caller needs admin access to `github_repo_id` on GitHub. Name, clone URL and default
+    branch are taken from GitHub, not from the request.
+    """
+    try:
+        gh = next(
+            (r for r in administered_repos(current_user) if r["id"] == payload.github_repo_id),
+            None,
+        )
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail="Could not reach GitHub"
+        ) from exc
+    if gh is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You need admin access to this repository on GitHub",
+        )
+    try:
+        existing = claimable_record(db, current_user, gh)
+    except RepositoryTaken as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This repository is already connected. Ask your admin for help.",
+        ) from exc
+
+    toggles = {k: v for k, v in payload.model_dump().items() if k.startswith("enabled_")}
+    repo, _ = connect(db, current_user, settings, {**toggles, **github_details(gh)}, existing)
 
     return {
         "status": "connected",

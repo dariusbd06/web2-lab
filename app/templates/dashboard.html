@@ -52,9 +52,17 @@
     </div>
     <div class="flex items-center gap-4">
       {{ score_pill(scored.score if scored else none) }}
+      {% if row.can_rerun %}
       <form method="post" action="/dashboard/repos/{{ repo.id }}/analyze">
         <button class="rounded-card bg-accent px-4 py-2 text-sm font-semibold text-surface dark:text-app transition-opacity duration-fast hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Re-run analysis</button>
       </form>
+      {% elif not job %}
+      <p class="text-sm text-muted">Waiting for first push…</p>
+      {% elif job.status in ("QUEUED", "RUNNING") %}
+      <p class="text-sm text-muted break-words">Waiting for the first analysis of {{ repo.default_branch }}…</p>
+      {% else %}
+      <p class="text-sm text-muted break-words">No completed analysis of {{ repo.default_branch }} yet. Push to it to try again.</p>
+      {% endif %}
     </div>
   </div>
   <div class="flex flex-wrap gap-2" aria-label="Checks for {{ repo.full_name }}">

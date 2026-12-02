@@ -1,7 +1,8 @@
 """Connecting a repository: used by the API and by the /dashboard dialog (C-005)."""
 import secrets
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -10,11 +11,41 @@ from app.models.user import User
 from app.services.github import GitHubService
 
 
-def find_repository(db: Session, github_repo_id: int, full_name: str) -> Optional[Repository]:
-    return (
-        db.query(Repository).filter(Repository.github_repo_id == github_repo_id).first()
-        or db.query(Repository).filter(Repository.full_name == full_name).first()
+class RepositoryTaken(Exception):
+    """The record belongs to another user, or two records claim the same repository."""
+
+
+def administered_repos(user: User) -> List[Dict[str, Any]]:
+    """The user's GitHub repositories they may add a webhook to.
+
+    This is the proof of access: never trust repository details sent by the caller.
+    """
+    repos = GitHubService(access_token=user.github_access_token).list_user_repos()
+    return [r for r in repos if r.get("permissions", {}).get("admin")]
+
+
+def github_details(gh: Dict[str, Any]) -> Dict[str, Any]:
+    """Repository columns, as GitHub reports them."""
+    return {"github_repo_id": gh["id"], "name": gh["name"], "full_name": gh["full_name"],
+            "clone_url": gh["clone_url"], "default_branch": gh.get("default_branch") or "main"}
+
+
+def claimable_record(db: Session, user: User, gh: Dict[str, Any]) -> Optional[Repository]:
+    """The existing record `user` may reuse for this GitHub repository, or None for a new one.
+
+    Webhook-created stubs have no secret and disconnected repositories are inactive: both are
+    free. An active repository of another user is not, whatever access `user` has on GitHub.
+    """
+    matches = (
+        db.query(Repository)
+        .filter(or_(Repository.github_repo_id == gh["id"], Repository.full_name == gh["full_name"]))
+        .all()
     )
+    if len(matches) > 1 or any(
+        r.owner_id != user.id and r.is_active and r.webhook_secret for r in matches
+    ):
+        raise RepositoryTaken(gh["full_name"])
+    return matches[0] if matches else None
 
 
 def connect(
