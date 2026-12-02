@@ -3,8 +3,6 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
-from app.config import get_settings
-
 logger = logging.getLogger(__name__)
 
 
@@ -13,7 +11,6 @@ class GitHubService:
 
     def __init__(self, access_token: Optional[str] = None):
         self.access_token = access_token
-        self.settings = get_settings()
 
     def _get_headers(self) -> Dict[str, str]:
         headers = {
@@ -23,25 +20,8 @@ class GitHubService:
             headers["Authorization"] = f"Bearer {self.access_token}"
         return headers
 
-    def _is_mock_env(self) -> bool:
-        return self.settings.APP_ENV == "testing" or (
-            bool(self.access_token and self.access_token.startswith("mock_"))
-        )
-
     def list_user_repos(self) -> List[Dict[str, Any]]:
         """List repositories accessible to the user (C-005)."""
-        if self._is_mock_env():
-            return [
-                {
-                    "id": 12345,
-                    "name": "sample-repo",
-                    "full_name": "developer/sample-repo",
-                    "clone_url": "https://github.com/developer/sample-repo.git",
-                    "default_branch": "main",
-                    "private": False,
-                }
-            ]
-
         url = "https://api.github.com/user/repos?per_page=100&sort=updated"
         with httpx.Client(timeout=10.0) as client:
             resp = client.get(url, headers=self._get_headers())
@@ -60,9 +40,6 @@ class GitHubService:
 
         Returns the GitHub webhook ID.
         """
-        if self._is_mock_env():
-            return 987654
-
         url = f"https://api.github.com/repos/{full_name}/hooks"
         payload = {
             "name": "web",
@@ -86,9 +63,6 @@ class GitHubService:
 
     def delete_repo_webhook(self, full_name: str, hook_id: int) -> bool:
         """Delete a repository webhook on GitHub (C-005)."""
-        if self._is_mock_env():
-            return True
-
         url = f"https://api.github.com/repos/{full_name}/hooks/{hook_id}"
         with httpx.Client(timeout=10.0) as client:
             resp = client.delete(url, headers=self._get_headers())
