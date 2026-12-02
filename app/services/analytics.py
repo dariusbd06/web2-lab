@@ -2,6 +2,7 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
+from app.analyzer.secrets import is_counted_secret
 from app.models.analysis import AnalysisFinding, AnalysisJob
 
 
@@ -101,7 +102,7 @@ def get_repo_trend_timeline(
     for j in jobs:
         metrics = j.metrics or {}
         findings_count = len(j.findings) if j.findings else 0
-        secrets_count = sum(1 for f in j.findings if f.category == "secret") if j.findings else 0
+        secrets_count = sum(1 for f in j.findings if is_counted_secret(f.category, f.details))
         timeline.append({
             "job_id": j.id,
             "commit_sha": j.commit_sha[:7],

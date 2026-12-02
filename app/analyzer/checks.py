@@ -298,3 +298,21 @@ def parse_test_output(output: str) -> Dict[str, int]:
                 failed += int(n)
 
     return {"passed": passed, "failed": failed, "total": passed + failed}
+
+
+_NO_TESTS = re.compile(
+    r"no tests ran|no tests collected|no tests found|No tests executed|no test specified"
+    r"|Missing script:\s*\W?test|^# tests 0\s*$|^\s*0 passing|phpunit \[options\]",
+    re.I | re.M,
+)
+_COLLECTION_FAILED = re.compile(r"Interrupted: \d+ errors? during collection")
+
+
+def classify_test_run(output: str, counts: Dict[str, int]) -> str:
+    """"ok" (tests ran), "none" (there are none) or "could_not_run" (D-013)."""
+    if _COLLECTION_FAILED.search(output):
+        return "could_not_run"
+    if counts["total"] > 0:
+        return "ok"
+    return "none" if _NO_TESTS.search(output) else "could_not_run"
+

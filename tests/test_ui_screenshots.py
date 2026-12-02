@@ -113,7 +113,15 @@ def seed(db: Session) -> Dict[str, Any]:
                         severity="critical", file_path="config/settings.py", line_number=7,
                         rule_id="GitHub Token", message="Secret detected of type 'GitHub Token'",
                         secret_hash="3fa9c2d1"),
+        AnalysisFinding(job_id=jobs[-1].id, tool_name="secrets_scanner", category="secret",
+                        severity="info", file_path="tests/test_login.py", line_number=12,
+                        rule_id="Generic Secret Assignment",
+                        message="Secret detected of type 'Generic Secret Assignment' in test file",
+                        secret_hash="9b1e77a0", details={"in_test_file": True}),
     ])
+    jobs[-1].metrics = {**jobs[-1].metrics, "test_status": "could_not_run",
+                        "test_error": "python: Dependency installation failed: "
+                                      "ERROR: No matching distribution found for example"}
     for w in range(12):
         for c in range((w * 7) % 5 + 1):
             db.add(CommitEvent(repository_id=app_repo.id,

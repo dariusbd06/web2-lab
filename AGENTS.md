@@ -124,7 +124,7 @@ WEB2LAB_UI=1 .venv/bin/pytest tests/test_ui_screenshots.py
 - `tests/` — suite de teste automate (unit, integration, e2e, ui screenshots).
 
 ## 4. Rules for this repo
-- Niciodată nu rula cod descărcat din repository-urile utilizatorilor pe mașina gazdă; folosește exclusiv containerul Docker efemer izolat (D-002).
+- Niciodată nu rula cod descărcat din repository-urile utilizatorilor pe mașina gazdă; folosește exclusiv containerul Docker efemer izolat (D-012).
 - Nu stoca niciodată secrete în clar în baza de date; salvează doar tipul, fișierul, linia și hash-ul parțial (D-004).
 - Orice webhook trebuie validat prin semnătură HMAC și procesat idempotent (D-003).
 

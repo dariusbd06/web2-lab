@@ -41,7 +41,7 @@
           <td class="py-2 pr-4">{{ delta(c.get("score_delta") if c.get("has_previous") else none) }}</td>
           <td class="py-2 pr-4">{{ delta(c.get("lint_issues_delta") if c.get("has_previous") else none, 0, True) }}</td>
           <td class="py-2 pr-4">{{ delta(c.get("avg_complexity_delta") if c.get("has_previous") else none, 2, True) }}</td>
-          <td class="py-2">{% if t %}{{ t.get("passed", 0) }} / {{ t.get("total", 0) }}{% else %}—{% endif %}</td>
+          <td class="py-2">{% if m.get("test_status") == "could_not_run" %}<span class="text-warning">{% if t.get("total") %}{{ t.get("passed", 0) }} / {{ t.get("total") }}, some could not run{% else %}could not run{% endif %}</span>{% elif t %}{{ t.get("passed", 0) }} / {{ t.get("total", 0) }}{% else %}—{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>

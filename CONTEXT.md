@@ -29,5 +29,5 @@ _Avoid_: complexitate șir, randomness
 **Badge SVG** (noun) — imagine vectorială în format SVG generată dinamic și cache-uită, care reflectă scorul de calitate al unui proiect.
 _Avoid_: iconiță, sticker, etichetă
 
-**Semnal de Risc** (noun) — indicator calculat automat pentru profesori pe un repository al unui student: (a) secret detectat în ultima analiză, (b) zero teste (`tests.total == 0`), sau (c) activitate concentrată: minimum 3 commit-uri, dintre care peste 70% în cele 48h dinaintea deadline-ului clasei (sau a momentului curent). Vezi D-007.
+**Semnal de Risc** (noun) — indicator calculat automat pentru profesori pe un repository al unui student: (a) secret numărat în ultima analiză (D-010), (b) zero teste (`tests.total == 0`, fără starea „could not run”), sau (c) activitate concentrată: minimum 3 commit-uri, dintre care peste 70% în cele 48h dinaintea deadline-ului clasei (sau a momentului curent). Vezi D-011.
 _Avoid_: alertă student, notificare de pericol, avertisment

@@ -20,8 +20,8 @@ ROLES = ("developer", "profesor", "admin")
 
 
 def stuck_after() -> timedelta:
-    # A RUNNING job older than 3x the container timeout has outlived lint + tests
-    return timedelta(seconds=3 * get_settings().ANALYSIS_TIMEOUT_SECONDS)
+    # A RUNNING job older than this has outlived lint, installs and tests (job_timeout)
+    return timedelta(seconds=7 * get_settings().ANALYSIS_TIMEOUT_SECONDS + 60)
 
 
 @router.get("/admin", response_class=HTMLResponse)

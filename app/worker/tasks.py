@@ -3,7 +3,7 @@ import os
 import shutil
 import tempfile
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
@@ -11,12 +11,14 @@ from app.analyzer.checks import (
     calculate_diff_metrics,
     calculate_python_complexity,
     calculate_quality_score,
+    classify_test_run,
     detect_languages,
     parse_ruff_output,
     parse_test_output,
 )
-from app.analyzer.sandbox import run_container_command, shallow_clone_repo
-from app.analyzer.secrets import scan_directory_for_secrets
+from app.analyzer.deps import INSTALL_OK, DependencyError, manifest_for
+from app.analyzer.sandbox import run_container_command, run_dependency_install, shallow_clone_repo
+from app.analyzer.secrets import is_counted_secret, scan_directory_for_secrets
 from app.db.session import SessionLocal
 from app.models.analysis import AnalysisFinding, AnalysisJob
 from app.models.repository import Repository
@@ -35,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 RUFF_COMMAND = ["ruff", "check", "--output-format=json", "."]
 
-# D-008: test runners execute only inside the Ephemeral Container (--network=none).
+# D-013: test runners execute only inside the Ephemeral Container (--network=none).
 # The workspace is read-only, so caches and npm's HOME go to the container's /tmp.
 TEST_COMMANDS: Dict[str, List[str]] = {
     "python": ["sh", "-c", "python -m pytest -q -p no:cacheprovider 2>&1"],
@@ -53,6 +55,56 @@ def _mark_cancelled(db: Session, job: AnalysisJob) -> Dict[str, Any]:
     job.completed_at = datetime.now(timezone.utc)
     db.commit()
     return {"status": "cancelled", "job_id": job.id}
+
+
+def _last_line(output: str) -> str:
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    return lines[-1][:200] if lines else "no output (timed out?)"
+
+
+def _run_tests(
+    job: AnalysisJob, db: Session, repo_dir: str, language: str, deps_dir: str
+) -> Optional[Tuple[Dict[str, int], str, str]]:
+    """Install dependencies, then run one language's tests offline (D-012, D-013).
+
+    Returns (counts, status, reason), or None if the job was cancelled.
+    """
+    nothing = {"passed": 0, "failed": 0, "total": 0}
+    try:
+        manifest = manifest_for(repo_dir, language)
+    except DependencyError as exc:
+        return nothing, "could_not_run", str(exc)
+
+    options: Dict[str, Any] = {}
+    if manifest:
+        installed = run_dependency_install(job, db, language, manifest, deps_dir)
+        if installed is None:
+            return None
+        if INSTALL_OK not in installed.splitlines():
+            reason = f"Dependency installation failed: {_last_line(installed)}"
+            return nothing, "could_not_run", reason
+        if language == "python":
+            site = os.path.join(deps_dir, "site")
+            options = {"extra_volumes": {site: {"bind": "/deps", "mode": "ro"}},
+                       "environment": {"PYTHONPATH": "/deps"}}
+        else:
+            # The workspace is read-only, so the mount point must exist; never follow a link
+            target = os.path.join(repo_dir, "node_modules")
+            if os.path.islink(target) or os.path.isfile(target):
+                os.remove(target)
+            os.makedirs(target, exist_ok=True)
+            modules = os.path.join(deps_dir, "app", "node_modules")
+            options = {"extra_volumes": {modules: {"bind": "/workspace/node_modules",
+                                                   "mode": "ro"}}}
+
+    output = run_container_command(job, db, repo_dir, TEST_COMMANDS[language], **options)
+    if output is None:
+        return None
+    counts = parse_test_output(output)
+    state = classify_test_run(output, counts)
+    if state == "could_not_run":
+        return nothing, state, f"The test run did not finish: {_last_line(output)}"
+    return counts, state, ""
 
 
 def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -146,28 +198,46 @@ def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
                 return _mark_cancelled(db, job)
             all_findings.extend(parse_ruff_output(logs))
 
-        # 6. Tests inside the Ephemeral Container (D-008)
+        # 6. Dependencies, then tests inside the Ephemeral Container (D-012, D-013)
+        test_states: List[str] = []
+        test_errors: List[str] = []
         if repo.enabled_tests:
             for language in languages:
                 if language == "javascript" and not os.path.exists(
                     os.path.join(temp_dir, "package.json")
                 ):
                     continue
-                command = TEST_COMMANDS.get(language)
-                if command is None:
+                if language not in TEST_COMMANDS:
                     continue
-                output = run_container_command(job, db, temp_dir, command)
-                if output is None:
+                deps_dir = tempfile.mkdtemp(prefix=f"web2lab_deps_{job_id}_")
+                try:
+                    result = _run_tests(job, db, temp_dir, language, deps_dir)
+                finally:
+                    shutil.rmtree(deps_dir, ignore_errors=True)
+                if result is None:
                     return _mark_cancelled(db, job)
-                counts = parse_test_output(output)
+                counts, state, reason = result
                 for key in test_metrics:
                     test_metrics[key] += counts[key]
+                test_states.append(state)
+                if reason:
+                    test_errors.append(f"{language}: {reason}")
+                record_worker_heartbeat(worker_id, job_id, ttl=60)
+        if not repo.enabled_tests:
+            test_status = "disabled"
+        elif "could_not_run" in test_states:
+            test_status = "could_not_run"
+        else:
+            test_status = "ok" if test_metrics["total"] else "none"
 
         if is_job_cancelled(job_id):
             return _mark_cancelled(db, job)
 
         # 7. Quality score, metrics and commit-to-commit comparison
-        secret_count = sum(1 for f in all_findings if f["category"] == "secret")
+        secret_count = sum(
+            1 for f in all_findings if is_counted_secret(f["category"], f.get("details"))
+        )
+        secrets_in_tests = sum(1 for f in all_findings if f["category"] == "secret") - secret_count
         lint_count = sum(1 for f in all_findings if f["category"] == "lint")
         score = calculate_quality_score(
             test_metrics=test_metrics,
@@ -197,7 +267,10 @@ def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
         metrics: Dict[str, Any] = {
             "lint_count": lint_count,
             "secrets_count": secret_count,
+            "secrets_in_tests_count": secrets_in_tests,
             "tests": test_metrics,
+            "test_status": test_status,
+            "test_error": "; ".join(test_errors),
             "complexity": {"avg": avg_complexity, "max": max_complexity},
             "audit": audit_metrics,
             "languages": languages,
@@ -230,7 +303,9 @@ def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
         job.completed_at = datetime.now(timezone.utc)
         job.summary = (
             f"Review completed (Score: {score}/100). "
-            f"Findings: {len(all_findings)} (Secrets: {secret_count}, Lint: {lint_count})."
+            f"Findings: {len(all_findings)} (Secrets: {secret_count}, "
+            f"in test files: {secrets_in_tests}, Lint: {lint_count})."
+            + (" Tests could not run." if test_status == "could_not_run" else "")
         )
         db.commit()
         invalidate_repo_badges(repo.full_name)  # C-006

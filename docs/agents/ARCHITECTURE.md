@@ -67,7 +67,7 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
    - Worker-ul descarcă arhiva commit-ului prin GitHub API într-un director temporar securizat.
    - Creează un container Docker efemer din imaginea standard `web2-lab-runner`, montând codul:
      - Parametri: `--network=none`, `--cpus=1.0`, `--memory=512m`, `--pids-limit=64`, `--read-only`, timeout 120s.
-   - Containerul execută linting (JS/PHP/Python), scanare vulnerabilități dependențe (`pip-audit`/`npm audit` offline), calcul complexitate ciclomatică și teste izolate.
+   - Containerul execută linting și teste fără rețea. Înaintea testelor, un container separat cu rețea instalează doar pachete prebuilt dintr-un manifest reconstruit, fără codul repository-ului (D-012, `app/analyzer/deps.py`). Complexitatea se calculează prin parsare pe gazdă; auditul dependențelor nu rulează încă (Q-010).
    - Worker-ul scanează fișierele pentru secrete (regex + Shannon entropy), fără a stoca secrete în clar.
    - Rezultatele structurate (erori, avertismente, scor calitate, durată) sunt salvate în PostgreSQL.
    - Dacă evenimentul a fost pe un PR și configurarea permite, worker-ul postează un sumar ca și comentariu pe PR via GitHub API.
@@ -111,6 +111,6 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
 
 ## Boundaries
 1. **Host vs Sandbox Boundary:** Niciun cod din repository-urile utilizatorilor nu se execută direct pe mașina gazdă (D-002).
-2. **Network Boundary:** Containerele de analiză rulează cu `--network=none`; este imposibilă exfiltrarea de credențiale sau conectarea la rețele externe din container.
+2. **Network Boundary:** Containerele care văd codul rulează fără rețea. Doar containerul de instalare are rețea și nu montează codul (D-012).
 3. **Secret Storage Boundary:** Secretele găsite sunt reduse la un hash parțial SHA-256 (`[:8]`) și metadata (fișier, linie); conținutul secretului nu este persistat niciodată (D-004).
 4. **Tenant Boundary:** Accesul profesorilor este restricționat la clasele asignate; dezvoltatorii își văd doar repo-urile proprii; portofoliile publice expun doar scoruri și metrici agregate, fără detalii interne sensibile.

@@ -19,7 +19,8 @@
 - Q-008 · What does the "zero tests" signal measure while tests are not executed yet? · _answered_
 - Q-009 · Portfolio visibility: what is the default, and which projects appear? · _answered_
 - Q-010 · When and how should the dependency Audit run?
-- Q-011 · How do a repository's dependencies get into the Ephemeral Container for tests? · _investigating_
+- Q-011 · How do a repository's dependencies get into the Ephemeral Container for tests? · _answered_
+- Q-012 · Should PHP (Composer) and pyproject-only dependencies be installed for tests?
 
 ---
 
@@ -107,9 +108,17 @@
 - **Context:** `Repository.enabled_audit` can be toggled, but `app/worker/tasks.py::run_analysis` never runs `pip-audit` or `npm audit`; the audit counts stay 0. The Ephemeral Container has no network (D-002). The `/docs` guide says Audit is not active yet.
 
 ## Q-011 · How do a repository's dependencies get into the Ephemeral Container for tests?
-- **Status:** investigating
+- **Status:** answered 2026-12-03
 - **Blocks:** real test counts (D-008), the "zero tests" risk signal (D-007) for repositories with third-party dependencies
 - **Who answers:** user
 - **Context:** The runner image has pytest but none of a repository's dependencies, and the container has no network (D-002). For web2-lab at `853ce17`, pytest exits 4 (`ModuleNotFoundError: fastapi` in `conftest.py`) and the counts are recorded as 0. The same container configuration with `requirements.txt` preinstalled in a temporary image gave 167 passed (2026-12-03).
 - **Proposed answer:** Add a separate install step: an Ephemeral Container with network that only installs prebuilt packages (pip `--only-binary=:all:`, npm `--ignore-scripts`) into a per-job volume, then run the tests with `--network=none` and that volume read-only. Report "tests could not run" separately from zero tests. Needs a D-002 review, because a container would have network access.
+- **Answer:** Approved as proposed: a separate prebuilt-only install step with network access, then offline test execution, and "tests could not run" distinct from "no tests".
+- **Recorded as:** D-012, D-013
+
+## Q-012 · Should PHP (Composer) and pyproject-only dependencies be installed for tests?
+- **Status:** open
+- **Blocks:** test results for PHP repositories with packages, and Python repositories without requirements.txt
+- **Who answers:** user
+- **Context:** D-012 installs only from `requirements.txt` and `package.json`. Installing a project from `pyproject.toml` builds it, which runs repository code. Composer was not part of the Q-011 answer.
 

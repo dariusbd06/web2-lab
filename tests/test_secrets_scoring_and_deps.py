@@ -3,11 +3,11 @@ import json
 import os
 from typing import Any, Dict, List, Optional
 
-import docker
 import pytest
 from sqlalchemy.orm import Session
 
 import app.worker.tasks as tasks
+import docker
 from app.analyzer import deps, sandbox
 from app.analyzer.checks import classify_test_run
 from app.analyzer.secrets import is_test_file, scan_text_for_secrets

@@ -93,6 +93,22 @@ PATTERNS = [
 ]
 
 
+# D-010: only this broad rule is informational in test files; recognised tokens always count
+GENERIC_RULE = "Generic Secret Assignment"
+TEST_DIRS: Set[str] = {"tests", "test", "__tests__"}
+_TEST_NAME = re.compile(r"(test_.*\.py|.*_test\.py|.*\.(test|spec)\.(js|jsx|ts|tsx)|.*Test\.php)")
+
+
+def is_test_file(rel_path: str) -> bool:
+    *dirs, name = rel_path.replace("\\", "/").split("/")
+    return any(d in TEST_DIRS for d in dirs) or bool(_TEST_NAME.fullmatch(name))
+
+
+def is_counted_secret(category: str, details: Any) -> bool:
+    """A secret that costs points and raises the risk signal (D-010)."""
+    return category == "secret" and not (details or {}).get("in_test_file")
+
+
 def shannon_entropy(data: str) -> float:
     """Calculate the Shannon entropy of a string."""
     if not data:
@@ -166,18 +182,23 @@ def scan_text_for_secrets(
                 # D-004: never store raw secret, store only partial hash (first 8 hex chars)
                 secret_hash = compute_partial_hash(candidate)
 
+                in_test = rule_name == GENERIC_RULE and is_test_file(file_path)
+                suffix = " in test file" if in_test else ""
                 findings.append({
                     "tool_name": "secrets_scanner",
                     "category": "secret",
-                    "severity": "critical",
+                    "severity": "info" if in_test else "critical",
                     "file_path": file_path,
                     "line_number": line_number,
                     "rule_id": rule_name,
-                    "message": f"Secret detected of type '{rule_name}' (line {line_number})",
+                    "message": (
+                        f"Secret detected of type '{rule_name}'{suffix} (line {line_number})"
+                    ),
                     "secret_hash": secret_hash,
                     "details": {
                         "rule": rule_name,
                         "entropy": round(entropy, 2),
+                        "in_test_file": in_test,
                     },
                 })
 

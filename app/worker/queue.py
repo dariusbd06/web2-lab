@@ -71,6 +71,8 @@ def enqueue_analysis_job(
             payload,
             job_id=f"analysis_{job_id}",
             retry=TRANSIENT_RETRY_POLICY,
+            # Lint, then install + tests for up to three languages, each with its own timeout
+            job_timeout=7 * get_settings().ANALYSIS_TIMEOUT_SECONDS + 60,
         )
         return {"status": "enqueued", "rq_id": rq_job.id, "job_id": job_id}
 

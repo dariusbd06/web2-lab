@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
+from app.analyzer.secrets import is_counted_secret
 from app.models.analysis import AnalysisFinding, AnalysisJob
 from app.models.repository import Repository
 
@@ -33,6 +34,10 @@ def format_pr_comment_body(
     status_badge = "🟢 PASS" if score >= 80 else ("🟡 WARNING" if score >= 60 else "🔴 CRITICAL")
 
     tests_summary = f"{tests.get('passed', 0)} passed, {tests.get('failed', 0)} failed"
+    if metrics.get("test_status") == "could_not_run":
+        tests_summary = (
+            f"{tests_summary} (some could not run)" if tests.get("total") else "could not run"
+        )
     audit_summary = f"Critical: {audit.get('critical', 0)}, High: {audit.get('high', 0)}"
     tests_delta = f"{comparison.get('tests_failed_delta', 0):+d} failed"
     lint_delta = f"{comparison.get('lint_issues_delta', 0):+d}"
@@ -56,7 +61,11 @@ def format_pr_comment_body(
     ]
 
     # Secrets Section (D-004: strictly NO plain secrets, only partial hash)
-    secret_findings = [f for f in findings if f.category == "secret"]
+    secret_findings = [f for f in findings if is_counted_secret(f.category, f.details)]
+    test_secrets = [
+        f for f in findings
+        if f.category == "secret" and not is_counted_secret(f.category, f.details)
+    ]
     if secret_findings:
         body.append("### 🚨 Security Alert: Secrets Detected")
         body.append("> [!CAUTION]")
@@ -74,7 +83,21 @@ def format_pr_comment_body(
             )
         body.append("")
     else:
-        body.append("✅ **No exposed credentials detected.**")
+        body.append(
+            "✅ **No exposed credentials detected outside test files.**" if test_secrets
+            else "✅ **No exposed credentials detected.**"
+        )
+        body.append("")
+
+    if test_secrets:
+        body.append("### Possible secrets in test file (no points deducted)")
+        body.append("| Rule | File | Line | Partial Hash (SHA-256) |")
+        body.append("| :--- | :--- | :--- | :--- |")
+        for sf in test_secrets:
+            body.append(
+                f"| `{sf.rule_id}` (in test file) | `{sf.file_path}` | "
+                f"{sf.line_number or '—'} | `{sf.secret_hash or '—'}` |"
+            )
         body.append("")
 
     body.append("---")

@@ -16,7 +16,8 @@ from app.analyzer.checks import (
     detect_languages,
     parse_ruff_output,
 )
-from app.analyzer.secrets import scan_directory_for_secrets
+from app.analyzer.deps import INSTALL_COMMANDS, MANIFEST_NAMES
+from app.analyzer.secrets import is_counted_secret, scan_directory_for_secrets
 from app.config import get_settings
 from app.models.analysis import AnalysisFinding, AnalysisJob
 from app.models.repository import Repository
@@ -30,8 +31,14 @@ def build_sandbox_container_config(
     image: str,
     host_repo_dir: str,
     command: List[str],
+    *,
+    network: bool = False,
+    extra_volumes: Optional[Dict[str, Dict[str, str]]] = None,
+    environment: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
-    """Build strict isolated ephemeral Docker container parameters (D-002).
+    """Build strict isolated ephemeral Docker container parameters (D-012).
+
+    `network=True` is only for the dependency-install container (run_dependency_install).
 
     Enforces:
     - --network=none (network_disabled=True)
@@ -43,10 +50,10 @@ def build_sandbox_container_config(
     - Non-root user runner (user="1000:1000")
     - Read-only workspace bind mount
     """
-    return {
+    config: Dict[str, Any] = {
         "image": image,
         "command": command,
-        "network_disabled": True,
+        "network_disabled": not network,
         "mem_limit": "512m",
         "nano_cpus": 1_000_000_000,
         "pids_limit": 64,
@@ -61,10 +68,14 @@ def build_sandbox_container_config(
                 "bind": "/workspace",
                 "mode": "ro",
             },
+            **(extra_volumes or {}),
         },
         "working_dir": "/workspace",
         "detach": True,
     }
+    if environment:
+        config["environment"] = environment
+    return config
 
 
 def shallow_clone_repo(
@@ -105,8 +116,12 @@ def run_container_command(
     db: Session,
     workspace_dir: str,
     command: List[str],
+    *,
+    network: bool = False,
+    extra_volumes: Optional[Dict[str, Dict[str, str]]] = None,
+    environment: Optional[Dict[str, str]] = None,
 ) -> Optional[str]:
-    """Run one command in an Ephemeral Container over the workspace (D-002).
+    """Run one command in an Ephemeral Container over the workspace (D-012).
 
     Returns the container logs, or None if the job was cancelled while it ran
     (the container is killed). Docker daemon/API failures raise
@@ -122,6 +137,9 @@ def run_container_command(
             image=settings.DOCKER_RUNNER_IMAGE,
             host_repo_dir=workspace_dir,
             command=command,
+            network=network,
+            extra_volumes=extra_volumes,
+            environment=environment,
         )
         container = docker_client.containers.create(**config)
 
@@ -160,6 +178,33 @@ def run_container_command(
                 container.remove(force=True)
             except Exception:
                 pass
+
+
+def run_dependency_install(
+    job: AnalysisJob,
+    db: Session,
+    language: str,
+    manifest: str,
+    deps_dir: str,
+) -> Optional[str]:
+    """Install a repository's declared dependencies into `deps_dir` (D-012).
+
+    This is the only container with network access. It mounts a directory holding
+    just the rebuilt manifest, never the repository. Returns the logs, or None if
+    the job was cancelled.
+    """
+    input_dir = tempfile.mkdtemp(prefix=f"web2lab_manifest_{job.id}_")
+    try:
+        with open(os.path.join(input_dir, MANIFEST_NAMES[language]), "w", encoding="utf-8") as fh:
+            fh.write(manifest)
+        os.chmod(deps_dir, 0o777)  # written by the container's non-root user
+        return run_container_command(
+            job, db, input_dir, INSTALL_COMMANDS[language],
+            network=True,
+            extra_volumes={deps_dir: {"bind": "/deps", "mode": "rw"}},
+        )
+    finally:
+        shutil.rmtree(input_dir, ignore_errors=True)
 
 
 def run_sandbox_analysis(
@@ -243,7 +288,9 @@ def run_sandbox_analysis(
             all_findings.extend(parse_ruff_output(logs))
 
         # Calculate final quality score
-        secret_count = sum(1 for f in all_findings if f["category"] == "secret")
+        secret_count = sum(
+            1 for f in all_findings if is_counted_secret(f["category"], f.get("details"))
+        )
         lint_count = sum(1 for f in all_findings if f["category"] == "lint")
 
         score = calculate_quality_score(

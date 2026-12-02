@@ -8,14 +8,15 @@
 
 ## Index
 - D-001 · Server stack: Python 3.12+, FastAPI, SQLAlchemy, PostgreSQL, Redis + RQ, Jinja2/HTMX (no Node.js on server)
-- D-002 · Execution isolation: ephemeral Docker containers with strict resource limits and disabled network
 - D-003 · Webhook processing: HMAC-SHA256 signature, idempotency, bounded concurrency, cancellation of obsolete jobs
 - D-004 · Secrets detection: regex + Shannon entropy, partial hash storage (first 8 hex chars), never store plain secrets
 - D-005 · Role-based access control: developer, profesor, admin
 - D-006 · Commit activity stored per commit from push webhooks (CommitEvent)
-- D-007 · Professor risk signals: secret detected, zero tests, 48h commit concentration
-- D-008 · Tests execute inside the Ephemeral Container; counts feed metrics
 - D-009 · Public portfolio visibility: per-user and per-repository flags, default on
+- D-010 · Generic secret findings in test files are informational
+- D-011 · Professor risk signals: counted secret, zero tests, 48h commit concentration
+- D-012 · Execution isolation: offline analysis containers and a prebuilt-only dependency install container
+- D-013 · Tests run offline; "tests could not run" is distinct from "no tests"
 
 ---
 
@@ -27,16 +28,6 @@
 - **Rejected:** Arhitectură SPA cu React/Vue/Node.js server; refuzată pentru a păstra stack-ul server-side curat, rapid și bazat pe HTMX.
 - **Evidence:** Decizia utilizatorului din cerința P29; AGENTS.md secțiunea 2.
 - **Source:** user · confidence high
-
-## D-002 · Execution isolation: ephemeral Docker containers with strict resource limits and disabled network
-- **Status:** approved
-- **Date:** 2026-11-26
-- **Rule:** Niciun fișier descărcat din repository-ul analizat nu se execută direct pe serverul FastAPI sau în worker-ul RQ. Instrumentele externe (linters, test runners, unelte de audit) se execută exclusiv în containere Docker efemere gestionate prin Docker SDK for Python, cu `--network=none` în timpul execuției, limite stricte de CPU, RAM, limită de PID-uri, timeout configurabil și `--ignore-scripts` pentru instalarea pachetelor. Parsarea pur read-only, care nu execută cod din repository (regex + entropie pentru secrete în `secrets.py`, complexitate prin `ast.parse`, `git diff --shortstat`), poate rula pe gazda worker-ului.
-- **Why:** Previne execuția de cod malițios, exfiltrarea de date sau atacurile de tip Denial of Service prin dependințe npm/pip compromise sau comenzi injectate în repository.
-- **Rejected:** Rularea instrumentelor de analiză direct prin subprocese Python în worker; refuzată din motive critice de securitate și izolare.
-- **Evidence:** Cerința Twist P29; docs/agents/ARCHITECTURE.md secțiunea Boundaries; Q-005 (clarificarea parsării read-only, 2026-12-01).
-- **Source:** user · confidence high
-- **Confirmed:** 2026-12-01
 
 ## D-003 · Webhook processing: HMAC-SHA256 signature, idempotency, bounded concurrency, cancellation of obsolete jobs
 - **Status:** approved
@@ -75,26 +66,6 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-01
 
-## D-007 · Professor risk signals: secret detected, zero tests, 48h commit concentration
-- **Status:** approved
-- **Date:** 2026-12-01
-- **Rule:** Un repository dintr-o clasă primește un Semnal de Risc când: (a) ultimul Job de Analiză finalizat are cel puțin un secret detectat; (b) ultimul Job de Analiză finalizat are `tests.total == 0`; (c) repository-ul are cel puțin 3 commit-uri (CommitEvent) până la momentul de referință și peste 70% dintre ele sunt concentrate în cele 48 de ore dinaintea `ClassGroup.deadline`, sau dinaintea momentului curent când clasa nu are deadline. `ClassGroup.deadline` este un `DateTime` opțional.
-- **Why:** Semnale simple, explicabile, pentru profesori.
-- **Rejected:** Semnalele inițiale din ARCHITECTURE.md (scoruri în scădere, vulnerabilități ignorate, teste eșuate frecvent).
-- **Evidence:** Q-007 (răspuns 2026-12-01); CONTEXT.md „Semnal de Risc”; minimul de 3 commit-uri cerut de utilizator (2026-12-01), ca un repository nou să nu fie semnalat fals.
-- **Source:** user · confidence high
-- **Confirmed:** 2026-12-01
-
-## D-008 · Tests execute inside the Ephemeral Container; counts feed metrics
-- **Status:** approved
-- **Date:** 2026-12-01
-- **Rule:** Când `repo.enabled_tests` este activ, worker-ul rulează testele în Containerul Efemer (`--network=none`): `pytest` pentru Python, `npm test --ignore-scripts` pentru JavaScript, `phpunit` pentru PHP. Numerele `passed`, `failed` și `total` sunt extrase din output și salvate în `metrics.tests`. Dacă nu există teste sau nu s-a executat niciunul, `total` este 0, ceea ce declanșează semnalul „zero tests” (D-007).
-- **Why:** Metricile de teste și semnalul „zero tests” au nevoie de rezultate reale.
-- **Rejected:** Detectarea fișierelor de test fără execuție.
-- **Evidence:** Q-008 (răspuns 2026-12-01).
-- **Source:** user · confidence high
-- **Confirmed:** 2026-12-01
-
 ## D-009 · Public portfolio visibility: per-user and per-repository flags, default on
 - **Status:** approved
 - **Date:** 2026-12-01
@@ -105,3 +76,40 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-01
 
+## D-010 · Generic secret findings in test files are informational
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** O constatare „Generic Secret Assignment” într-un fișier de test este în continuare detectată, stocată (doar hash parțial, D-004) și afișată, marcată „in test file”. Nu scade puncte și nu ridică Semnalul de Risc. Tipurile de token recunoscute (AWS, GitHub, Stripe, Slack, JWT, cheie privată) se numără integral peste tot, inclusiv în teste. Fișier de test: sub `tests/`, `test/` sau `__tests__/`, ori numit `test_*.py`, `*_test.py`, `*.test.js/ts`, `*.spec.js/ts` sau `*Test.php`.
+- **Why:** Valorile false din fixture-uri aduceau scorul la 0.
+- **Rejected:** Păstrarea scorării identice și curățarea fixture-urilor; o penalizare mai mică, plafonată, pentru fișierele de test. Risc acceptat: o parolă reală scrisă ca atribuire simplă într-un test nu costă puncte.
+- **Evidence:** Propunerea aprobată de utilizator (2026-12-03); `app/analyzer/secrets.py`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-03
+
+## D-011 · Professor risk signals: counted secret, zero tests, 48h commit concentration
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** Un repository dintr-o clasă primește un Semnal de Risc când: (a) ultimul Job de Analiză finalizat are cel puțin un secret numărat (D-010); (b) ultimul Job de Analiză finalizat are `tests.total == 0` și testele nu sunt în starea „could not run” (D-013); (c) repository-ul are cel puțin 3 commit-uri (CommitEvent) până la momentul de referință și peste 70% dintre ele sunt concentrate în cele 48 de ore dinaintea `ClassGroup.deadline`, sau dinaintea momentului curent când clasa nu are deadline. `ClassGroup.deadline` este un `DateTime` opțional.
+- **Why:** Semnale simple și explicabile, fără alarme false din fixture-uri sau din teste care nu au putut rula.
+- **Rejected:** Semnal „zero tests” și atunci când instalarea dependențelor eșuează.
+- **Evidence:** Aprobarea utilizatorului (2026-12-03); `app/services/risk.py`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-03
+
+## D-012 · Execution isolation: offline analysis containers and a prebuilt-only dependency install container
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** Niciun fișier din repository-ul analizat nu se execută pe serverul FastAPI sau în worker-ul RQ. Instrumentele externe (linters, test runners, unelte de audit) rulează exclusiv în Containere Efemere gestionate prin Docker SDK, cu rețeaua dezactivată, limite de CPU, RAM și PID, timeout și fără capabilități. **Singura excepție de rețea** este containerul de instalare a dependențelor: nu montează codul din repository, ci doar un manifest reconstruit de worker numai din dependențe de registru (`requirements.txt`: nume și versiuni simple; `package.json`: versiuni de registru); instalează doar pachete prebuilt (`pip --only-binary=:all:`, `npm --ignore-scripts`, fără git) într-un director per job, montat apoi read-only în containerul de teste fără rețea. Manifestele care sunt linkuri simbolice sau conțin opțiuni, URL-uri sau căi sunt refuzate. Parsarea pur read-only care nu execută cod (secrete, `ast.parse`, `git diff --shortstat`, citirea manifestelor) poate rula pe gazda worker-ului.
+- **Why:** Testele au nevoie de dependențe, fără ca vreun cod din repository să primească acces la rețea.
+- **Rejected:** Rețea în containerul de teste; instalarea din sursă (sdist, scripturi de instalare); rularea instrumentelor pe gazdă.
+- **Evidence:** Q-011 (răspuns 2026-12-03); `app/analyzer/deps.py`, `app/analyzer/sandbox.py`.
+- **Source:** user · confidence high
+
+## D-013 · Tests run offline; "tests could not run" is distinct from "no tests"
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** Când `repo.enabled_tests` este activ, worker-ul instalează dependențele declarate (D-012), apoi rulează testele în Containerul Efemer fără rețea: `pytest`, `npm test --ignore-scripts` sau `phpunit`. Numerele sunt salvate în `metrics.tests`, iar starea în `metrics.test_status`: `ok`, `none` (nu există teste), `could_not_run` (instalare eșuată sau refuzată, colectare eșuată, rulare neterminată; motivul în `metrics.test_error`) sau `disabled`. „could not run” nu scade puncte și nu ridică semnalul „zero tests”.
+- **Why:** Un proiect ale cărui teste nu pornesc nu este un proiect fără teste.
+- **Rejected:** Raportarea ca zero teste.
+- **Evidence:** Q-011 (răspuns 2026-12-03); `app/worker/tasks.py`, `app/analyzer/checks.py::classify_test_run`.
+- **Source:** user · confidence high

@@ -73,6 +73,8 @@ def _badge_content(badge_type: str, job: Optional[AnalysisJob]) -> Tuple[str, st
     if badge_type == "tests":
         tests = metrics.get("tests", {})
         passed, failed = tests.get("passed", 0), tests.get("failed", 0)
+        if passed + failed == 0 and metrics.get("test_status") == "could_not_run":
+            return label, "could not run", COLOR_MUTED
         if passed + failed == 0:
             return label, "no tests", COLOR_WARNING
         color = COLOR_DANGER if failed else COLOR_SUCCESS
