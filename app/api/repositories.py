@@ -1,4 +1,3 @@
-import secrets
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -11,6 +10,7 @@ from app.db.session import get_db
 from app.models.repository import Repository
 from app.models.user import User
 from app.services.github import GitHubService
+from app.services.repositories import connect
 
 router = APIRouter()
 
@@ -94,55 +94,7 @@ def connect_repository(
         Repository.full_name == payload.full_name,
     ).first()
 
-    webhook_secret = secrets.token_hex(24)
-    base_url = f"http://{settings.APP_HOST}:{settings.APP_PORT}"
-    webhook_url = f"{base_url}/api/webhooks/github"
-
-    # Call GitHub API to register webhook (C-005)
-    gh_service = GitHubService(access_token=current_user.github_access_token)
-    hook_id = gh_service.create_repo_webhook(
-        full_name=payload.full_name,
-        webhook_url=webhook_url,
-        webhook_secret=webhook_secret,
-    )
-
-    if existing:
-        existing.name = payload.name
-        existing.clone_url = payload.clone_url
-        existing.default_branch = payload.default_branch
-        existing.owner_id = current_user.id
-        existing.webhook_secret = webhook_secret
-        existing.github_hook_id = hook_id or existing.github_hook_id
-        existing.is_active = True
-        existing.enabled_lint = payload.enabled_lint
-        existing.enabled_tests = payload.enabled_tests
-        existing.enabled_complexity = payload.enabled_complexity
-        existing.enabled_audit = payload.enabled_audit
-        existing.enabled_secrets = payload.enabled_secrets
-        existing.enabled_pr_comments = payload.enabled_pr_comments
-        repo = existing
-    else:
-        repo = Repository(
-            github_repo_id=payload.github_repo_id,
-            name=payload.name,
-            full_name=payload.full_name,
-            clone_url=payload.clone_url,
-            default_branch=payload.default_branch,
-            owner_id=current_user.id,
-            webhook_secret=webhook_secret,
-            github_hook_id=hook_id,
-            is_active=True,
-            enabled_lint=payload.enabled_lint,
-            enabled_tests=payload.enabled_tests,
-            enabled_complexity=payload.enabled_complexity,
-            enabled_audit=payload.enabled_audit,
-            enabled_secrets=payload.enabled_secrets,
-            enabled_pr_comments=payload.enabled_pr_comments,
-        )
-        db.add(repo)
-
-    db.commit()
-    db.refresh(repo)
+    repo, _ = connect(db, current_user, settings, payload.model_dump(), existing)
 
     return {
         "status": "connected",

@@ -1,0 +1,26 @@
+{% if error %}
+<p role="alert" class="text-danger">⚠ {{ error }}</p>
+{% elif not items %}
+<p class="text-muted">GitHub returned no repositories you administer. If you expected some, <a class="text-accent underline" href="/auth/github/login">sign in with GitHub again</a>.</p>
+{% else %}
+<ul class="max-h-96 space-y-2 overflow-y-auto">
+  {% for item in items %}
+  <li class="flex flex-wrap items-center justify-between gap-2 rounded-card border border-subtle p-4">
+    <div class="min-w-0">
+      <p class="font-semibold break-all">{{ item.full_name }}</p>
+      {% if item.private %}<p class="text-sm text-muted">Private: analyses cannot download private repositories yet.</p>{% endif %}
+    </div>
+    {% if item.state == "connected" %}
+    <span class="text-sm text-success">✓ Connected</span>
+    {% elif item.state == "taken" %}
+    <span class="text-sm text-muted">Connected by another user</span>
+    {% else %}
+    <form method="post" action="/dashboard/connect" onsubmit="this.querySelector('button').disabled = true">
+      <input type="hidden" name="github_repo_id" value="{{ item.id }}">
+      <button aria-label="{{ 'Retry webhook' if item.state == 'retry' else 'Connect' }} {{ item.full_name }}" class="rounded-card border border-accent px-4 py-2 text-sm font-semibold text-accent transition-opacity duration-fast hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ "Retry webhook" if item.state == "retry" else "Connect" }}</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

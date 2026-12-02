@@ -91,36 +91,17 @@
   <div class="min-w-0 flex-1 space-y-2">
     <h3 class="text-lg font-semibold">Connect your repository</h3>
     
-      <p>Sign in with GitHub first. There is no connect button yet, so you connect through the API:</p>
-      
-      <ol class="list-decimal space-y-2 pl-6">
-        <li>Open the <a class="text-accent underline" href="/api-docs">advanced API reference</a>.</li>
-        <li>Run <code class="font-mono text-sm break-all">GET /api/repositories/github</code> to find your repository and its <code class="font-mono text-sm">id</code>.</li>
-        <li>Run <code class="font-mono text-sm break-all">POST /api/repositories/connect</code> with your repository's details. Use that <code class="font-mono text-sm">id</code> as <code class="font-mono text-sm break-all">github_repo_id</code>.</li>
-      </ol>
-      <div class="space-y-2">
-  <p class="text-sm text-muted">Example connect request (replace the values with yours)</p>
-  <div class="flex flex-wrap items-start gap-2">
-    <pre class="min-w-0 flex-1 basis-48 whitespace-pre-wrap break-all rounded-card border border-subtle p-2 font-mono text-sm"><code id="example-connect">{
-  &#34;github_repo_id&#34;: 123456789,
-  &#34;name&#34;: &#34;my-project&#34;,
-  &#34;full_name&#34;: &#34;your-username/my-project&#34;,
-  &#34;clone_url&#34;: &#34;https://github.com/your-username/my-project.git&#34;,
-  &#34;default_branch&#34;: &#34;main&#34;
-}</code></pre>
-    <button type="button" data-copy="example-connect" aria-label="Copy: Example connect request (replace the values with yours)" class="rounded-card border border-subtle px-4 py-2 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Copy</button>
-  </div>
-</div>
-      
+      <p>Open your dashboard, choose <strong>Connect repository</strong> and pick one from the list. You sign in with GitHub first, and you need admin access to the repository.</p>
+      <a class="inline-flex items-center rounded-card border border-accent px-4 py-2 text-sm font-semibold text-accent transition-opacity duration-fast hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" href="/dashboard">Go to Connect repository</a>
     
   </div>
 </li>
     <li class="flex flex-col gap-4 rounded-card border border-subtle p-4 sm:flex-row">
   <span aria-hidden="true" class="flex h-8 w-8 shrink-0 self-start items-center justify-center rounded-pill bg-accent font-semibold text-surface dark:text-app">2</span>
   <div class="min-w-0 flex-1 space-y-2">
-    <h3 class="text-lg font-semibold">Set up the webhook</h3>
+    <h3 class="text-lg font-semibold">Check the webhook</h3>
     
-      <p>web2-lab tries to add the webhook when you connect. On GitHub, open your repository, then <strong>Settings → Webhooks</strong>. If the address below is not listed, choose <strong>Add webhook</strong> and fill in:</p>
+      <p>web2-lab adds the webhook for you when you connect. If your dashboard says it was not added, open your repository on GitHub, then <strong>Settings → Webhooks</strong>. If the address below is not listed, choose <strong>Add webhook</strong> and fill in:</p>
       <div class="space-y-2">
   <p class="text-sm text-muted">Payload URL</p>
   <div class="flex flex-wrap items-start gap-2">

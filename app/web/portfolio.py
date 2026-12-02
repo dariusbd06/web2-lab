@@ -8,13 +8,18 @@ from app.models.analysis import AnalysisJob
 from app.models.repository import Repository
 from app.models.user import User
 from app.services.activity import weekly_commit_counts
-from app.web.deps import templates
+from app.web.deps import optional_user, templates
 
 router = APIRouter()
 
 
 @router.get("/u/{username}", response_class=HTMLResponse)
-def portfolio(request: Request, username: str, db: Session = Depends(get_db)) -> Response:
+def portfolio(
+    request: Request,
+    username: str,
+    user: User | None = Depends(optional_user),
+    db: Session = Depends(get_db),
+) -> Response:
     owner = db.query(User).filter(User.username == username).first()
     if owner is None or not owner.portfolio_public:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Portfolio not found")
@@ -45,6 +50,6 @@ def portfolio(request: Request, username: str, db: Session = Depends(get_db)) ->
     activity = weekly_commit_counts(db, [r.id for r in repos], weeks=12)
     return templates.TemplateResponse(
         request, "portfolio.html",
-        {"owner": owner, "projects": projects, "stack": sorted(stack), "activity": activity,
-         "total_commits": sum(w["commits"] for w in activity)},
+        {"user": user, "owner": owner, "projects": projects, "stack": sorted(stack),
+         "activity": activity, "total_commits": sum(w["commits"] for w in activity)},
     )

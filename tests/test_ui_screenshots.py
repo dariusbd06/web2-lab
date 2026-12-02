@@ -23,6 +23,7 @@ from app.models.class_group import ClassGroup, ClassStudent
 from app.models.commit_event import CommitEvent
 from app.models.repository import Repository
 from app.models.user import User
+from app.services.github import GitHubService
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("WEB2LAB_UI") != "1", reason="set WEB2LAB_UI=1 to regenerate mocks/screens"
@@ -31,6 +32,14 @@ pytestmark = pytest.mark.skipif(
 DESIGN = Path(__file__).resolve().parent.parent / "docs" / "design"
 NOW = datetime.now(timezone.utc)
 SIZES = {"": (1920, 1080), ".320": (320, 720)}
+GITHUB_REPOS = [
+    {"id": gid, "name": name, "full_name": f"ana-dev/{name}", "private": private,
+     "clone_url": f"https://github.com/ana-dev/{name}.git", "permissions": {"admin": True}}
+    for gid, name, private in [
+        (91001, "quality-dashboard", False), (91002, "a-very-long-repository-name", False),
+        (91010, "new-project", False), (91011, "private-notes", True),
+    ]
+]
 
 
 def _user(db: Session, gid: int, username: str, role: str = "developer") -> User:
@@ -143,6 +152,7 @@ def screens(data: Dict[str, Any]) -> List[Tuple[str, Optional[User], str]]:
         ("DS-003", data["dev"], f"/dashboard/repos/{data['repo'].id}"),
         ("DS-004", data["dev"], f"/dashboard/jobs/{data['job'].id}"),
         ("DS-005", None, "/u/ana-dev"),
+        ("DS-005.signed-in", data["dev"], "/u/ana-dev"),
         ("DS-006", data["prof"], "/classes"),
         ("DS-007", data["prof"], f"/classes/{data['group'].id}"),
         ("DS-008", data["admin"], "/admin"),
@@ -166,6 +176,11 @@ def test_write_mocks(client: TestClient, db_session: Session) -> None:
         assert resp.status_code == 200, (ds_id, resp.text[:200])
         (out / f"{ds_id}.html").write_text(resp.text, encoding="utf-8")
 
+    _login(client, data["dev"])
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(GitHubService, "list_user_repos", lambda self: GITHUB_REPOS)
+        (out / "DS-012.html").write_text(client.get("/dashboard/connect").text, encoding="utf-8")
+
     badges = [client.get(f"/api/badges/ana-dev/quality-dashboard/{t}.svg").text
               for t in ("quality", "tests", "vulnerabilities", "last-scan")]
     badges.append(client.get("/api/badges/nobody/none/quality.svg").text)
@@ -177,10 +192,13 @@ def test_write_mocks(client: TestClient, db_session: Session) -> None:
     )
 
 
-def test_screenshots(client: TestClient, db_session: Session) -> None:
+def test_screenshots(
+    client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from playwright.sync_api import Route, sync_playwright
 
     data = seed(db_session)
+    monkeypatch.setattr(GitHubService, "list_user_repos", lambda self: GITHUB_REPOS)
     out = DESIGN / "screens"
     out.mkdir(parents=True, exist_ok=True)
 
@@ -210,6 +228,17 @@ def test_screenshots(client: TestClient, db_session: Session) -> None:
                         if scroll > w:
                             problems.append(f"{ds_id} scrolls horizontally at 320px ({scroll}px)")
                     page.screenshot(path=str(out / f"{ds_id}{suffix}.{theme}.png"), full_page=True)
+                # DS-012: the connect dialog over the dashboard
+                _login(client, data["dev"])
+                page.goto("http://testserver/dashboard", wait_until="networkidle")
+                page.click("#connect-open")
+                page.wait_for_selector("#connect-list li")
+                page.wait_for_timeout(300)
+                if w == 320:
+                    scroll = page.evaluate("document.documentElement.scrollWidth")
+                    if scroll > w:
+                        problems.append(f"DS-012 scrolls horizontally at 320px ({scroll}px)")
+                page.screenshot(path=str(out / f"DS-012{suffix}.{theme}.png"))
                 ctx.close()
         browser.close()
     assert not problems, problems

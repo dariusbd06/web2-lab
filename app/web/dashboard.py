@@ -1,14 +1,18 @@
 """Developer dashboard: repositories, check toggles, history, trends."""
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+import httpx
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
+from app.config import Settings, get_settings
 from app.db.session import get_db
 from app.models.analysis import AnalysisJob
 from app.models.repository import Repository
 from app.models.user import User
 from app.services.analysis_queue import queue_analysis
 from app.services.analytics import get_repo_trend_timeline
+from app.services.github import GitHubService
+from app.services.repositories import connect, find_repository
 from app.web.deps import page_user, templates
 
 router = APIRouter()
@@ -22,6 +26,23 @@ TOGGLES = {
     "enabled_pr_comments": "PR comments",
     "is_public_portfolio": "On portfolio",
 }
+
+CONNECT_ERRORS = {
+    "unavailable": "That repository is not available. You need admin access to it on GitHub.",
+    "taken": "Another user has already connected that repository. Ask your admin for help.",
+    "github": "Could not reach GitHub. Try again in a moment.",
+}
+
+
+def administered_repos(user: User) -> list[dict]:
+    """The user's GitHub repositories they may add a webhook to."""
+    repos = GitHubService(access_token=user.github_access_token).list_user_repos()
+    return [r for r in repos if r.get("permissions", {}).get("admin")]
+
+
+def taken_by_other(repo: Repository | None, user: User) -> bool:
+    # Webhook-created stubs have no secret and disconnected repos are inactive: both are free
+    return bool(repo and repo.owner_id != user.id and repo.is_active and repo.webhook_secret)
 
 
 def owned_repo(db: Session, repo_id: int, user: User) -> Repository:
@@ -42,7 +63,12 @@ def latest_job(db: Session, repo_id: int, completed: bool = False) -> AnalysisJo
 
 @router.get("/dashboard", response_class=HTMLResponse)
 def dashboard(
-    request: Request, user: User = Depends(page_user), db: Session = Depends(get_db)
+    request: Request,
+    connected: int | None = None,
+    webhook: str | None = None,
+    connect_error: str | None = None,
+    user: User = Depends(page_user),
+    db: Session = Depends(get_db),
 ) -> Response:
     repos = (
         db.query(Repository)
@@ -55,8 +81,65 @@ def dashboard(
         for r in repos
     ]
     return templates.TemplateResponse(
-        request, "dashboard.html", {"user": user, "rows": rows, "toggles": TOGGLES}
+        request, "dashboard.html",
+        {"user": user, "rows": rows, "toggles": TOGGLES,
+         "connected": next((r for r in repos if r.id == connected), None),
+         "webhook_missing": webhook == "missing",
+         "connect_error": CONNECT_ERRORS.get(connect_error or "")},
     )
+
+
+@router.get("/dashboard/connect", response_class=HTMLResponse)
+def connect_list(
+    request: Request, user: User = Depends(page_user), db: Session = Depends(get_db)
+) -> Response:
+    """Dialog content: the repositories this user can connect."""
+    error = None
+    items = []
+    try:
+        for gh in administered_repos(user):
+            repo = find_repository(db, gh["id"], gh["full_name"])
+            if taken_by_other(repo, user):
+                state = "taken"
+            elif repo and repo.is_active and repo.owner_id == user.id:
+                state = "connected" if repo.github_hook_id else "retry"
+            else:
+                state = "available"
+            items.append({"id": gh["id"], "full_name": gh["full_name"],
+                          "private": gh.get("private", False), "state": state})
+    except httpx.HTTPError:
+        error = CONNECT_ERRORS["github"]
+    # Always 200: HTMX does not swap error responses into the dialog
+    return templates.TemplateResponse(
+        request, "partials/connect_list.html", {"items": items, "error": error}
+    )
+
+
+@router.post("/dashboard/connect")
+def connect_from_dashboard(
+    github_repo_id: int = Form(...),
+    user: User = Depends(page_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    def back(query: str) -> RedirectResponse:
+        return RedirectResponse(f"/dashboard?{query}", status_code=status.HTTP_303_SEE_OTHER)
+
+    try:
+        # Only the id comes from the browser; every other detail comes from GitHub
+        gh = next((r for r in administered_repos(user) if r["id"] == github_repo_id), None)
+        if gh is None:
+            return back("connect_error=unavailable")
+        existing = find_repository(db, gh["id"], gh["full_name"])
+        if taken_by_other(existing, user):
+            return back("connect_error=taken")
+        details = {"github_repo_id": gh["id"], "name": gh["name"], "full_name": gh["full_name"],
+                   "clone_url": gh["clone_url"],
+                   "default_branch": gh.get("default_branch") or "main"}
+        repo, hook_added = connect(db, user, settings, details, existing)
+    except httpx.HTTPError:
+        return back("connect_error=github")
+    return back(f"connected={repo.id}" + ("" if hook_added else "&webhook=missing"))
 
 
 @router.post("/dashboard/repos/{repo_id}/toggle/{field}", response_class=HTMLResponse)

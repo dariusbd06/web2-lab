@@ -68,7 +68,8 @@
   
   <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-3xl font-bold leading-tight">Your repositories</h1>
-    <div id="portfolio-visibility" class="flex flex-wrap items-center gap-4">
+    <div class="flex flex-wrap items-center gap-4">
+      <div id="portfolio-visibility" class="flex flex-wrap items-center gap-4">
   <button type="button" role="switch" aria-checked="true"
           hx-post="/dashboard/portfolio-visibility" hx-target="#portfolio-visibility" hx-swap="outerHTML"
           class="inline-flex items-center gap-2 rounded-pill border px-3 py-1 text-sm transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent border-accent text-accent">
@@ -79,9 +80,26 @@
   <a class="text-sm text-accent underline" href="/u/ana-dev">/u/ana-dev</a>
   
 </div>
+      <button type="button" id="connect-open" hx-get="/dashboard/connect" hx-target="#connect-list"
+              onclick="document.getElementById('connect-dialog').showModal()"
+              class="rounded-card bg-accent px-4 py-2 text-sm font-semibold text-surface dark:text-app transition-opacity duration-fast hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Connect repository</button>
+    </div>
   </div>
 
 </section>
+
+
+
+<dialog id="connect-dialog" aria-labelledby="connect-title" class="w-11/12 max-w-2xl rounded-card border border-subtle bg-surface p-6 text-ink shadow-subtle backdrop:bg-app backdrop:opacity-75">
+  <div class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h2 id="connect-title" class="text-2xl font-semibold leading-tight">Connect repository</h2>
+      <form method="dialog"><button class="rounded-card border border-subtle px-4 py-2 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Close</button></form>
+    </div>
+    <p class="text-sm text-muted">A connected repository appears on your public portfolio. You can turn that off on this page.</p>
+    <div id="connect-list" aria-live="polite"><p class="text-muted">Loading your repositories…</p></div>
+  </div>
+</dialog>
 
 
 
@@ -232,5 +250,14 @@
     </main>
   </div>
   
+<script>
+  ["htmx:responseError", "htmx:sendError"].forEach((name) => {
+    document.getElementById("connect-open").addEventListener(name, () => {
+      document.getElementById("connect-list").textContent =
+        "Could not load your repositories. Reload the page and try again.";
+    });
+  });
+</script>
+
 </body>
 </html>

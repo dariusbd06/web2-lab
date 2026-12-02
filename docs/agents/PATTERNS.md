@@ -13,6 +13,7 @@
 - PATTERN-005 · GitHub REST calls tested through httpx.MockTransport · candidate
 - PATTERN-006 · Server-rendered pages: page_user/page_role dependencies and HTMX partial toggles · candidate
 - PATTERN-007 · DESIGN.md tokens as CSS variables mapped to Tailwind color names · candidate
+- PATTERN-008 · HTMX dialog: native dialog element, partial always answers 200, plain form POST with redirect · candidate
 
 ---
 
@@ -63,5 +64,12 @@
 - **Date:** 2026-12-01
 - **How:** `base.html` definește token-urile din DESIGN.md ca variabile CSS pe `:root`: valorile light, apoi valorile dark proprii sub `prefers-color-scheme: dark`. `tailwind.config` mapează fiecare token la un nume de culoare Tailwind (`app`, `surface`, `ink`, `muted`, `subtle`, `success`, `warning`, `danger`, `accent`), deci template-urile nu conțin hex-uri brute, iar Chart.js citește aceleași variabile prin `getComputedStyle`.
 - **Example:** Vezi `app/templates/base.html` și `app/templates/repo_detail.html`.
+- **Source:** agent · confidence medium
+
+## PATTERN-008 · HTMX dialog: native dialog element, partial always answers 200, plain form POST with redirect
+- **Status:** candidate
+- **Date:** 2026-12-03
+- **How:** Un dialog folosește elementul nativ `<dialog>` deschis cu `showModal()`; conținutul se încarcă prin `hx-get` într-un partial. Ruta partialului răspunde cu 200 și când un serviciu extern pică (HTMX nu inserează răspunsurile de eroare). Acțiunea din dialog e un formular POST obișnuit care redirecționează cu `303` înapoi la pagină, unde un mesaj arată rezultatul. Din browser vine doar identificatorul; restul datelor se citesc pe server de la sursă.
+- **Example:** Vezi `app/web/dashboard.py`, `app/templates/dashboard.html`, `app/templates/partials/connect_list.html` și `tests/test_connect_ui.py`.
 - **Source:** agent · confidence medium
 

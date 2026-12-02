@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     APP_DEBUG: bool = True
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8000
-    APP_URL: str = ""  # public base URL, shown in the /docs guide
+    APP_URL: str = ""  # public base URL: webhooks and the /docs guide
     SECRET_KEY: str = "dev-secret-key-for-local-testing-only-at-least-32-chars"
 
     # Database (PostgreSQL)
@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     CONTAINER_CPU_LIMIT: float = 1.0
     CONTAINER_MEM_LIMIT: str = "512m"
     ANALYSIS_TIMEOUT_SECONDS: int = 120
+
+    @property
+    def public_url(self) -> str:
+        """Base URL GitHub can call: APP_URL, else the address the server listens on."""
+        return (self.APP_URL or f"http://{self.APP_HOST}:{self.APP_PORT}").rstrip("/")
 
     model_config = SettingsConfigDict(
         env_file=".env",

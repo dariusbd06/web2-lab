@@ -74,7 +74,7 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
 
 3. **Vizualizare Portofoliu & Dashboard Profesor:**
    - Ghidul pentru utilizatori este la `/docs` (public, `app/web/docs.py`, afișează `APP_URL` ca adresă de webhook); referința Swagger este la `/api-docs`, doar cu `APP_DEBUG`.
-   - Developerul folosește `/dashboard`: repository-uri conectate, comutatoare de verificări și vizibilitate, istoric per commit, delte și grafice Chart.js (scor, complexitate, teste).
+   - Developerul folosește `/dashboard`: conectare repository din dialog (`app/services/repositories.py`, comun cu API-ul), repository-uri conectate, comutatoare de verificări și vizibilitate, istoric per commit, delte și grafice Chart.js (scor, complexitate, teste).
    - Portofoliul public `/u/{username}` (404 când `portfolio_public` este oprit, D-009): proiecte publice, tech stack detectat, commit-uri pe săptămână (din `CommitEvent`, D-006) și Badge-uri SVG (C-006).
    - Profesorul accesează `/classes` și `/classes/{class_id}`: studenți, repository-uri cu Semnale de Risc (D-007) și export CSV/JSON (C-004).
    - Adminul accesează `/admin`: roluri utilizatori și monitorizarea joburilor active sau blocate.
@@ -92,7 +92,7 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
 ## Configuration
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
-| `APP_URL` | Environment (`.env`) | Ghidul `/docs` | Adresa publică; implicit adresa cererii |
+| `APP_URL` | Environment (`.env`) | Webhook GitHub, ghidul `/docs` | Adresa publică; implicit `APP_HOST:APP_PORT` (ghidul: adresa cererii) |
 | `DATABASE_URL` | Environment (`.env`) | SQLAlchemy / Alembic | Adresă conexiune PostgreSQL |
 | `REDIS_URL` | Environment (`.env`) | RQ, Caching | Adresă conexiune Redis |
 | `GITHUB_CLIENT_ID` | Environment (`.env`) | OAuth Router | ID aplicație GitHub OAuth |
@@ -104,7 +104,7 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
 | `ANALYSIS_TIMEOUT_SECONDS` | Environment (`.env`) | Docker Orchestrator | Default: 120s |
 
 ## Build, deploy, runtime
-- **Runtime:** Python 3.12+ rulând FastAPI prin Uvicorn și worker RQ rulând separat (`rq worker analysis`).
+- **Runtime:** Python 3.12+ rulând FastAPI prin Uvicorn și worker RQ rulând separat (`python3 -m app.worker.runner`, cu scheduler).
 - **Baza de date & Cache:** PostgreSQL 16+ și Redis 7+ (gestionate local sau prin `docker compose`).
 - **Sandbox:** Docker daemon local (`/var/run/docker.sock`) accesat securizat de worker.
 - **Frontend Assets:** Tailwind CSS și Chart.js livrate prin CDN; HTMX livrat prin CDN/local static.

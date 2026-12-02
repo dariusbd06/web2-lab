@@ -46,20 +46,11 @@
 {% call card("How it works (quick start)") %}
   <ol class="space-y-4">
     {% call step(1, "Connect your repository") %}
-      <p>Sign in with GitHub first. There is no connect button yet, so you connect through the API:</p>
-      {% if advanced_reference %}
-      <ol class="list-decimal space-y-2 pl-6">
-        <li>Open the <a class="text-accent underline" href="/api-docs">advanced API reference</a>.</li>
-        <li>Run <code class="font-mono text-sm break-all">GET /api/repositories/github</code> to find your repository and its <code class="font-mono text-sm">id</code>.</li>
-        <li>Run <code class="font-mono text-sm break-all">POST /api/repositories/connect</code> with your repository's details. Use that <code class="font-mono text-sm">id</code> as <code class="font-mono text-sm break-all">github_repo_id</code>.</li>
-      </ol>
-      {{ copy_block("example-connect", example_connect, "Example connect request (replace the values with yours)") }}
-      {% else %}
-      <p>The advanced API reference is turned off on this server. Ask your admin to help you connect the repository.</p>
-      {% endif %}
+      <p>Open your dashboard, choose <strong>Connect repository</strong> and pick one from the list. You sign in with GitHub first, and you need admin access to the repository.</p>
+      <a class="{{ secondary }}" href="/dashboard">Go to Connect repository</a>
     {% endcall %}
-    {% call step(2, "Set up the webhook") %}
-      <p>web2-lab tries to add the webhook when you connect. On GitHub, open your repository, then <strong>Settings → Webhooks</strong>. If the address below is not listed, choose <strong>Add webhook</strong> and fill in:</p>
+    {% call step(2, "Check the webhook") %}
+      <p>web2-lab adds the webhook for you when you connect. If your dashboard says it was not added, open your repository on GitHub, then <strong>Settings → Webhooks</strong>. If the address below is not listed, choose <strong>Add webhook</strong> and fill in:</p>
       {{ copy_block("webhook-url", webhook_url, "Payload URL") }}
       <ul class="list-disc space-y-2 pl-6">
         <li><strong>Content type:</strong> <code class="font-mono text-sm break-all">application/json</code></li>

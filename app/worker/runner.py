@@ -20,7 +20,8 @@ def main() -> None:
 
     logger.info("Starting RQ worker listening on queues: %s", LISTEN_QUEUES)
     worker = Worker(LISTEN_QUEUES, connection=redis_conn)
-    worker.work()
+    # The scheduler moves delayed retries (TRANSIENT_RETRY_POLICY) back onto the queue
+    worker.work(with_scheduler=True)
 
 
 if __name__ == "__main__":

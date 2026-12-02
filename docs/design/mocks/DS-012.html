@@ -1,0 +1,56 @@
+
+<ul class="max-h-96 space-y-2 overflow-y-auto">
+  
+  <li class="flex flex-wrap items-center justify-between gap-2 rounded-card border border-subtle p-4">
+    <div class="min-w-0">
+      <p class="font-semibold break-all">ana-dev/quality-dashboard</p>
+      
+    </div>
+    
+    <form method="post" action="/dashboard/connect" onsubmit="this.querySelector('button').disabled = true">
+      <input type="hidden" name="github_repo_id" value="91001">
+      <button aria-label="Retry webhook ana-dev/quality-dashboard" class="rounded-card border border-accent px-4 py-2 text-sm font-semibold text-accent transition-opacity duration-fast hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Retry webhook</button>
+    </form>
+    
+  </li>
+  
+  <li class="flex flex-wrap items-center justify-between gap-2 rounded-card border border-subtle p-4">
+    <div class="min-w-0">
+      <p class="font-semibold break-all">ana-dev/a-very-long-repository-name</p>
+      
+    </div>
+    
+    <form method="post" action="/dashboard/connect" onsubmit="this.querySelector('button').disabled = true">
+      <input type="hidden" name="github_repo_id" value="91002">
+      <button aria-label="Retry webhook ana-dev/a-very-long-repository-name" class="rounded-card border border-accent px-4 py-2 text-sm font-semibold text-accent transition-opacity duration-fast hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Retry webhook</button>
+    </form>
+    
+  </li>
+  
+  <li class="flex flex-wrap items-center justify-between gap-2 rounded-card border border-subtle p-4">
+    <div class="min-w-0">
+      <p class="font-semibold break-all">ana-dev/new-project</p>
+      
+    </div>
+    
+    <form method="post" action="/dashboard/connect" onsubmit="this.querySelector('button').disabled = true">
+      <input type="hidden" name="github_repo_id" value="91010">
+      <button aria-label="Connect ana-dev/new-project" class="rounded-card border border-accent px-4 py-2 text-sm font-semibold text-accent transition-opacity duration-fast hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Connect</button>
+    </form>
+    
+  </li>
+  
+  <li class="flex flex-wrap items-center justify-between gap-2 rounded-card border border-subtle p-4">
+    <div class="min-w-0">
+      <p class="font-semibold break-all">ana-dev/private-notes</p>
+      <p class="text-sm text-muted">Private: analyses cannot download private repositories yet.</p>
+    </div>
+    
+    <form method="post" action="/dashboard/connect" onsubmit="this.querySelector('button').disabled = true">
+      <input type="hidden" name="github_repo_id" value="91011">
+      <button aria-label="Connect ana-dev/private-notes" class="rounded-card border border-accent px-4 py-2 text-sm font-semibold text-accent transition-opacity duration-fast hover:opacity-90 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Connect</button>
+    </form>
+    
+  </li>
+  
+</ul>
