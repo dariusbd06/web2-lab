@@ -67,6 +67,7 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
         return Settings(
             APP_ENV="testing",
             APP_DEBUG=True,
+            APP_URL="",  # never inherit a real public URL from .env
             DATABASE_URL="sqlite:///:memory:",
             WEBHOOK_SECRET_GLOBAL="test_global_secret_123",
             SECRET_KEY="test_secret_key_at_least_32_characters_long",
