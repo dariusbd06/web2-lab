@@ -171,8 +171,8 @@
     
     <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
       <h3 class="text-lg font-semibold">Tests</h3>
-      <p>Runs your tests (pytest, npm test or PHPUnit) in an isolated container with no network, so packages cannot be downloaded while they run.</p>
-      <p class="text-sm text-muted">−20 points per failed test.</p>
+      <p>Runs your tests (pytest, npm test or PHPUnit) in an isolated container with no network. First, packages from requirements.txt or package.json are installed in a separate step: published, prebuilt versions only, with install scripts off. If that fails, the report says tests could not run. PHP packages are not installed.</p>
+      <p class="text-sm text-muted">−20 points per failed test. Tests that could not run take no points.</p>
     </li>
     
     <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
@@ -189,8 +189,8 @@
     
     <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
       <h3 class="text-lg font-semibold">Secrets</h3>
-      <p>Looks for passwords, tokens and private keys left in your code. Only the type, file, line and a short fingerprint are saved, never the secret itself.</p>
-      <p class="text-sm text-muted">−30 points per secret found.</p>
+      <p>Looks for passwords, tokens and private keys left in your code. Only the type, file, line and a short fingerprint are saved, never the secret itself. A plain password-like value in a test file is listed as in test file; recognised tokens and private keys count everywhere.</p>
+      <p class="text-sm text-muted">−30 points per secret found. None for those marked in test file.</p>
     </li>
     
     <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
