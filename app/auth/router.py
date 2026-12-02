@@ -60,46 +60,38 @@ def github_callback(
         )
     redis_client.delete(state_key)
 
-    # In testing mode without real GitHub credentials, provide mock exchange if configured
-    if settings.APP_ENV == "testing" and code.startswith("mock_"):
-        github_id = 9999
-        username = "mock-tester"
-        email = "mock@example.com"
-        avatar_url = "https://avatars.githubusercontent.com/u/9999"
-        access_token = "mock_access_token_123"
-    else:
-        # Real GitHub exchange
-        token_url = "https://github.com/login/oauth/access_token"
-        headers = {"Accept": "application/json"}
-        payload = {
-            "client_id": settings.GITHUB_CLIENT_ID,
-            "client_secret": settings.GITHUB_CLIENT_SECRET,
-            "code": code,
-            "state": state,
-        }
-        with httpx.Client(timeout=10.0) as client:
-            token_resp = client.post(token_url, json=payload, headers=headers)
-            if token_resp.status_code != 200 or "access_token" not in token_resp.json():
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Failed to exchange GitHub authorization code",
-                )
-            access_token = token_resp.json()["access_token"]
-
-            user_resp = client.get(
-                "https://api.github.com/user",
-                headers={"Authorization": f"Bearer {access_token}"},
+    # Exchange the code with GitHub
+    token_url = "https://github.com/login/oauth/access_token"
+    headers = {"Accept": "application/json"}
+    payload = {
+        "client_id": settings.GITHUB_CLIENT_ID,
+        "client_secret": settings.GITHUB_CLIENT_SECRET,
+        "code": code,
+        "state": state,
+    }
+    with httpx.Client(timeout=10.0) as client:
+        token_resp = client.post(token_url, json=payload, headers=headers)
+        if token_resp.status_code != 200 or "access_token" not in token_resp.json():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Failed to exchange GitHub authorization code",
             )
-            if user_resp.status_code != 200:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Failed to fetch user profile from GitHub",
-                )
-            user_data = user_resp.json()
-            github_id = user_data["id"]
-            username = user_data["login"]
-            email = user_data.get("email")
-            avatar_url = user_data.get("avatar_url")
+        access_token = token_resp.json()["access_token"]
+
+        user_resp = client.get(
+            "https://api.github.com/user",
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        if user_resp.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Failed to fetch user profile from GitHub",
+            )
+        user_data = user_resp.json()
+        github_id = user_data["id"]
+        username = user_data["login"]
+        email = user_data.get("email")
+        avatar_url = user_data.get("avatar_url")
 
     # Upsert user in database
     user = db.query(User).filter(User.github_id == github_id).first()

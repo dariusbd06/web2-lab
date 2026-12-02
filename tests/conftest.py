@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 
 # Ensure test environment
 os.environ["APP_ENV"] = "testing"
+os.environ["APP_DEBUG"] = "true"  # routes are fixed at import; never follow a local .env
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 
 from app.config import Settings, get_settings
