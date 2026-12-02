@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide &amp; API · web2-lab</title>
+  <style>
+    /* DESIGN.md tokens (DS-001). Light values, then dark values; never inverted. */
+    :root {
+      --bg-primary: #0f172a; --bg-surface: #ffffff; --text-primary: #0f172a;
+      --text-muted: #64748b; --border-subtle: #e2e8f0; --status-success: #16a34a;
+      --status-warning: #ca8a04; --status-danger: #dc2626; --accent-primary: #2563eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #020617; --bg-surface: #1e293b; --text-primary: #f8fafc;
+        --text-muted: #94a3b8; --border-subtle: #334155; --status-success: #22c55e;
+        --status-warning: #eab308; --status-danger: #ef4444; --accent-primary: #3b82f6;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    // Token -> Tailwind name: bg-primary=app, bg-surface=surface, text-primary=ink,
+    // text-muted=muted, border-subtle=subtle, status-*=success|warning|danger, accent-primary=accent
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            app: "var(--bg-primary)", surface: "var(--bg-surface)", ink: "var(--text-primary)",
+            muted: "var(--text-muted)", subtle: "var(--border-subtle)",
+            success: "var(--status-success)", warning: "var(--status-warning)",
+            danger: "var(--status-danger)", accent: "var(--accent-primary)"
+          },
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"], mono: ["JetBrains Mono", "monospace"] },
+          borderRadius: { card: "0.5rem", pill: "9999px" },
+          boxShadow: { subtle: "0 1px 3px 0 rgb(0 0 0 / 0.1)" },
+          transitionDuration: { fast: "150ms" }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+  
+</head>
+<body class="bg-app font-sans text-base leading-normal text-ink min-h-screen">
+  <div class="mx-auto max-w-6xl px-4 py-6 space-y-6">
+    <header class="bg-surface rounded-card shadow-subtle border border-subtle px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
+      <a href="/dashboard" class="text-lg font-semibold">web2-lab</a>
+      <nav aria-label="Main" class="flex flex-wrap items-center gap-4 text-sm">
+        
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/dashboard">Dashboard</a>
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/u/ana-dev">Portfolio</a>
+        
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/docs">Guide &amp; API</a>
+        
+        
+        
+        <span class="text-muted">ana-dev · developer</span>
+        
+      </nav>
+    </header>
+    <main class="space-y-6">
+      
+<section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
+  
+  
+  <div class="flex flex-wrap gap-2">
+    <a class="inline-flex items-center rounded-card bg-accent px-4 py-2 text-sm font-semibold text-surface dark:text-app transition-opacity duration-fast hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" href="/dashboard">← Back to Dashboard</a>
+    <a class="inline-flex items-center rounded-card border border-accent px-4 py-2 text-sm font-semibold text-accent transition-opacity duration-fast hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" href="/u/ana-dev">Portfolio</a>
+  </div>
+  <h1 class="text-3xl font-bold leading-tight">Guide &amp; API</h1>
+  <p class="text-muted">web2-lab analyses your code every time you push to GitHub and gives it a score from 0 to 100.</p>
+  <nav aria-label="On this page" class="flex flex-wrap gap-4 text-sm">
+    <a class="text-accent underline rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" href="#quick-start">Quick start</a>
+    <a class="text-accent underline rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" href="#analysis">What gets analysed</a>
+    <a class="text-accent underline rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" href="#score">Your score</a>
+    <a class="text-accent underline rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" href="#api">API reference</a>
+  </nav>
+
+</section>
+
+<div id="quick-start">
+<section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
+  <h2 class="text-2xl font-semibold leading-tight">How it works (quick start)</h2>
+  
+  <ol class="space-y-4">
+    <li class="flex flex-col gap-4 rounded-card border border-subtle p-4 sm:flex-row">
+  <span aria-hidden="true" class="flex h-8 w-8 shrink-0 self-start items-center justify-center rounded-pill bg-accent font-semibold text-surface dark:text-app">1</span>
+  <div class="min-w-0 flex-1 space-y-2">
+    <h3 class="text-lg font-semibold">Connect your repository</h3>
+    
+      <p>Sign in with GitHub first. There is no connect button yet, so you connect through the API:</p>
+      
+      <ol class="list-decimal space-y-2 pl-6">
+        <li>Open the <a class="text-accent underline" href="/api-docs">advanced API reference</a>.</li>
+        <li>Run <code class="font-mono text-sm break-all">GET /api/repositories/github</code> to find your repository and its <code class="font-mono text-sm">id</code>.</li>
+        <li>Run <code class="font-mono text-sm break-all">POST /api/repositories/connect</code> with your repository's details. Use that <code class="font-mono text-sm">id</code> as <code class="font-mono text-sm break-all">github_repo_id</code>.</li>
+      </ol>
+      <div class="space-y-2">
+  <p class="text-sm text-muted">Example connect request (replace the values with yours)</p>
+  <div class="flex flex-wrap items-start gap-2">
+    <pre class="min-w-0 flex-1 basis-48 whitespace-pre-wrap break-all rounded-card border border-subtle p-2 font-mono text-sm"><code id="example-connect">{
+  &#34;github_repo_id&#34;: 123456789,
+  &#34;name&#34;: &#34;my-project&#34;,
+  &#34;full_name&#34;: &#34;your-username/my-project&#34;,
+  &#34;clone_url&#34;: &#34;https://github.com/your-username/my-project.git&#34;,
+  &#34;default_branch&#34;: &#34;main&#34;
+}</code></pre>
+    <button type="button" data-copy="example-connect" aria-label="Copy: Example connect request (replace the values with yours)" class="rounded-card border border-subtle px-4 py-2 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Copy</button>
+  </div>
+</div>
+      
+    
+  </div>
+</li>
+    <li class="flex flex-col gap-4 rounded-card border border-subtle p-4 sm:flex-row">
+  <span aria-hidden="true" class="flex h-8 w-8 shrink-0 self-start items-center justify-center rounded-pill bg-accent font-semibold text-surface dark:text-app">2</span>
+  <div class="min-w-0 flex-1 space-y-2">
+    <h3 class="text-lg font-semibold">Set up the webhook</h3>
+    
+      <p>web2-lab tries to add the webhook when you connect. On GitHub, open your repository, then <strong>Settings → Webhooks</strong>. If the address below is not listed, choose <strong>Add webhook</strong> and fill in:</p>
+      <div class="space-y-2">
+  <p class="text-sm text-muted">Payload URL</p>
+  <div class="flex flex-wrap items-start gap-2">
+    <pre class="min-w-0 flex-1 basis-48 whitespace-pre-wrap break-all rounded-card border border-subtle p-2 font-mono text-sm"><code id="webhook-url">http://testserver/api/webhooks/github</code></pre>
+    <button type="button" data-copy="webhook-url" aria-label="Copy: Payload URL" class="rounded-card border border-subtle px-4 py-2 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Copy</button>
+  </div>
+</div>
+      <ul class="list-disc space-y-2 pl-6">
+        <li><strong>Content type:</strong> <code class="font-mono text-sm break-all">application/json</code></li>
+        <li><strong>Secret:</strong> ask your admin for the webhook secret.</li>
+        <li><strong>Events:</strong> choose individual events, then <strong>Pushes</strong> and <strong>Pull requests</strong>.</li>
+      </ul>
+      <p class="text-sm text-muted">GitHub cannot reach a <span class="font-mono">localhost</span> address. If the Payload URL starts with it, ask your admin for the public address.</p>
+    
+  </div>
+</li>
+    <li class="flex flex-col gap-4 rounded-card border border-subtle p-4 sm:flex-row">
+  <span aria-hidden="true" class="flex h-8 w-8 shrink-0 self-start items-center justify-center rounded-pill bg-accent font-semibold text-surface dark:text-app">3</span>
+  <div class="min-w-0 flex-1 space-y-2">
+    <h3 class="text-lg font-semibold">Push code to GitHub</h3>
+    
+      <p>Commit your work and push it. An analysis is queued automatically.</p>
+      <div class="space-y-2">
+  <p class="text-sm text-muted">Command</p>
+  <div class="flex flex-wrap items-start gap-2">
+    <pre class="min-w-0 flex-1 basis-48 whitespace-pre-wrap break-all rounded-card border border-subtle p-2 font-mono text-sm"><code id="push-command">git push</code></pre>
+    <button type="button" data-copy="push-command" aria-label="Copy: Command" class="rounded-card border border-subtle px-4 py-2 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Copy</button>
+  </div>
+</div>
+    
+  </div>
+</li>
+    <li class="flex flex-col gap-4 rounded-card border border-subtle p-4 sm:flex-row">
+  <span aria-hidden="true" class="flex h-8 w-8 shrink-0 self-start items-center justify-center rounded-pill bg-accent font-semibold text-surface dark:text-app">4</span>
+  <div class="min-w-0 flex-1 space-y-2">
+    <h3 class="text-lg font-semibold">View your score and report</h3>
+    
+      <p>Your dashboard shows the latest score for each repository. Select a repository name to see its history and findings.</p>
+      <div class="space-y-2">
+  <p class="text-sm text-muted">Dashboard address</p>
+  <div class="flex flex-wrap items-start gap-2">
+    <pre class="min-w-0 flex-1 basis-48 whitespace-pre-wrap break-all rounded-card border border-subtle p-2 font-mono text-sm"><code id="dashboard-url">http://testserver/dashboard</code></pre>
+    <button type="button" data-copy="dashboard-url" aria-label="Copy: Dashboard address" class="rounded-card border border-subtle px-4 py-2 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Copy</button>
+  </div>
+</div>
+      <a class="inline-flex items-center rounded-card bg-accent px-4 py-2 text-sm font-semibold text-surface dark:text-app transition-opacity duration-fast hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" href="/dashboard">Open dashboard</a>
+    
+  </div>
+</li>
+  </ol>
+
+</section>
+</div>
+
+<div id="analysis">
+<section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
+  <h2 class="text-2xl font-semibold leading-tight">What gets analysed</h2>
+  
+  <p class="text-muted">You can turn each of these on or off per repository on your dashboard.</p>
+  <ul class="grid gap-4 sm:grid-cols-2">
+    
+    <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
+      <h3 class="text-lg font-semibold">Lint</h3>
+      <p>Looks for style problems and likely mistakes, such as unused imports. Python only, using Ruff.</p>
+      <p class="text-sm text-muted">−1 point per issue, at most −25.</p>
+    </li>
+    
+    <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
+      <h3 class="text-lg font-semibold">Tests</h3>
+      <p>Runs your tests (pytest, npm test or PHPUnit) in an isolated container with no network, so packages cannot be downloaded while they run.</p>
+      <p class="text-sm text-muted">−20 points per failed test.</p>
+    </li>
+    
+    <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
+      <h3 class="text-lg font-semibold">Complexity</h3>
+      <p>Measures how many different paths run through your functions. Functions above 10 are listed; split them to make them easier to read. Python only.</p>
+      <p class="text-sm text-muted">−10 if the average is above 10, −20 if above 20.</p>
+    </li>
+    
+    <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
+      <h3 class="text-lg font-semibold">Audit</h3>
+      <p>Meant to find known vulnerabilities in the packages you depend on. Not active yet: turning it on does not run anything.</p>
+      <p class="text-sm text-muted">No effect on your score today.</p>
+    </li>
+    
+    <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
+      <h3 class="text-lg font-semibold">Secrets</h3>
+      <p>Looks for passwords, tokens and private keys left in your code. Only the type, file, line and a short fingerprint are saved, never the secret itself.</p>
+      <p class="text-sm text-muted">−30 points per secret found.</p>
+    </li>
+    
+    <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
+      <h3 class="text-lg font-semibold">PR comments</h3>
+      <p>Posts a summary of the results as a comment on your pull request, and updates that comment on later pushes.</p>
+      <p class="text-sm text-muted">No effect on your score.</p>
+    </li>
+    
+  </ul>
+
+</section>
+</div>
+
+<div id="score">
+<section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
+  <h2 class="text-2xl font-semibold leading-tight">How your score is calculated</h2>
+  
+  <p>Every analysis starts at <strong>100</strong>. The points listed above are subtracted, and the result stays between 0 and 100. Something that is turned off takes no points away. Having no tests takes no points away either, but professors see it as a risk signal.</p>
+  <p class="text-sm text-muted">Example: 5 lint issues, 1 failed test and 1 secret give 100 − 5 − 20 − 30 = 45.</p>
+  <ul class="flex flex-wrap gap-2" aria-label="Score colours">
+    <li class="rounded-pill bg-success px-3 py-1 text-sm font-semibold text-surface dark:text-app">80–100 · good</li>
+    <li class="rounded-pill bg-warning px-3 py-1 text-sm font-semibold text-surface dark:text-app">60–79 · needs work</li>
+    <li class="rounded-pill bg-danger px-3 py-1 text-sm font-semibold text-surface dark:text-app">0–59 · critical</li>
+  </ul>
+
+</section>
+</div>
+
+<div id="api">
+<section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
+  <h2 class="text-2xl font-semibold leading-tight">API reference</h2>
+  
+  <p class="text-muted">The requests most people need. All except badges require you to be signed in.</p>
+  <ul class="space-y-4">
+    
+    <li class="min-w-0 border-b border-subtle pb-2">
+      <p>List your GitHub repositories</p>
+      <code class="font-mono text-sm text-muted break-all">GET /api/repositories/github</code>
+    </li>
+    
+    <li class="min-w-0 border-b border-subtle pb-2">
+      <p>List connected repositories</p>
+      <code class="font-mono text-sm text-muted break-all">GET /api/repositories</code>
+    </li>
+    
+    <li class="min-w-0 border-b border-subtle pb-2">
+      <p>Connect a repository</p>
+      <code class="font-mono text-sm text-muted break-all">POST /api/repositories/connect</code>
+    </li>
+    
+    <li class="min-w-0 border-b border-subtle pb-2">
+      <p>Change what gets analysed</p>
+      <code class="font-mono text-sm text-muted break-all">PATCH /api/repositories/{repo_id}</code>
+    </li>
+    
+    <li class="min-w-0 border-b border-subtle pb-2">
+      <p>Disconnect a repository</p>
+      <code class="font-mono text-sm text-muted break-all">DELETE /api/repositories/{repo_id}</code>
+    </li>
+    
+    <li class="min-w-0 border-b border-subtle pb-2">
+      <p>Show a badge (quality, tests, vulnerabilities, last-scan)</p>
+      <code class="font-mono text-sm text-muted break-all">GET /api/badges/{owner}/{repo}/{badge_type}.svg</code>
+    </li>
+    
+    <li class="min-w-0 border-b border-subtle pb-2">
+      <p>Export a class report (professors and admins)</p>
+      <code class="font-mono text-sm text-muted break-all">GET /api/classes/{class_id}/export?format=csv</code>
+    </li>
+    
+  </ul>
+  <div class="space-y-2">
+  <p class="text-sm text-muted">Add a quality badge to your README (replace OWNER and REPO)</p>
+  <div class="flex flex-wrap items-start gap-2">
+    <pre class="min-w-0 flex-1 basis-48 whitespace-pre-wrap break-all rounded-card border border-subtle p-2 font-mono text-sm"><code id="badge-markdown">![quality](http://testserver/api/badges/OWNER/REPO/quality.svg)</code></pre>
+    <button type="button" data-copy="badge-markdown" aria-label="Copy: Add a quality badge to your README (replace OWNER and REPO)" class="rounded-card border border-subtle px-4 py-2 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Copy</button>
+  </div>
+</div>
+  
+  <a class="inline-flex items-center rounded-card border border-accent px-4 py-2 text-sm font-semibold text-accent transition-opacity duration-fast hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" href="/api-docs">Advanced API Reference (Swagger)</a>
+  
+
+</section>
+</div>
+
+    </main>
+  </div>
+  
+<script>
+  document.querySelectorAll("[data-copy]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const source = document.getElementById(button.dataset.copy);
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        button.textContent = "Copied";
+      } catch (error) {
+        // No clipboard access (e.g. plain HTTP on another host): select for manual copy
+        window.getSelection().selectAllChildren(source);
+        button.textContent = "Press Ctrl+C";
+      }
+      setTimeout(() => { button.textContent = "Copy"; }, 2000);
+    });
+  });
+</script>
+
+</body>
+</html>

@@ -48,19 +48,22 @@
   <div class="mx-auto max-w-6xl px-4 py-6 space-y-6">
     <header class="bg-surface rounded-card shadow-subtle border border-subtle px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
       <a href="{{ '/dashboard' if user else '/' }}" class="text-lg font-semibold">web2-lab</a>
-      {% if user %}
       <nav aria-label="Main" class="flex flex-wrap items-center gap-4 text-sm">
+        {% if user %}
         <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/dashboard">Dashboard</a>
         <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/u/{{ user.username }}">Portfolio</a>
-        {% if user.role in ("profesor", "admin") %}
+        {% endif %}
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/docs">Guide &amp; API</a>
+        {% if user and user.role in ("profesor", "admin") %}
         <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/classes">Classes</a>
         {% endif %}
-        {% if user.role == "admin" %}
+        {% if user and user.role == "admin" %}
         <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/admin">Admin</a>
         {% endif %}
+        {% if user %}
         <span class="text-muted">{{ user.username }} · {{ user.role }}</span>
+        {% endif %}
       </nav>
-      {% endif %}
     </header>
     <main class="space-y-6">
       {% block content %}{% endblock %}

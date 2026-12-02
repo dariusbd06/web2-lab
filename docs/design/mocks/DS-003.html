@@ -48,15 +48,18 @@
   <div class="mx-auto max-w-6xl px-4 py-6 space-y-6">
     <header class="bg-surface rounded-card shadow-subtle border border-subtle px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
       <a href="/dashboard" class="text-lg font-semibold">web2-lab</a>
-      
       <nav aria-label="Main" class="flex flex-wrap items-center gap-4 text-sm">
+        
         <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/dashboard">Dashboard</a>
         <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/u/ana-dev">Portfolio</a>
         
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/docs">Guide &amp; API</a>
+        
+        
         
         <span class="text-muted">ana-dev · developer</span>
+        
       </nav>
-      
     </header>
     <main class="space-y-6">
       
@@ -245,7 +248,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   (function () {
-    const timeline = [{"avg_complexity": 6.5, "branch": "main", "commit_sha": "01aaaaa", "completed_at": "2026-11-26T13:11:28.051282", "findings_count": 0, "full_sha": "01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 1, "score": 62.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 4, "tests_total": 4}, {"avg_complexity": 6.1, "branch": "main", "commit_sha": "11aaaaa", "completed_at": "2026-11-27T13:11:28.051282", "findings_count": 0, "full_sha": "11aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 2, "score": 70.5, "secrets_count": 0, "tests_failed": 0, "tests_passed": 5, "tests_total": 5}, {"avg_complexity": 5.7, "branch": "main", "commit_sha": "21aaaaa", "completed_at": "2026-11-28T13:11:28.051282", "findings_count": 0, "full_sha": "21aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 3, "score": 68.0, "secrets_count": 0, "tests_failed": 1, "tests_passed": 5, "tests_total": 6}, {"avg_complexity": 5.3, "branch": "main", "commit_sha": "31aaaaa", "completed_at": "2026-11-29T13:11:28.051282", "findings_count": 0, "full_sha": "31aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 4, "score": 81.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 7, "tests_total": 7}, {"avg_complexity": 4.9, "branch": "main", "commit_sha": "41aaaaa", "completed_at": "2026-11-30T13:11:28.051282", "findings_count": 3, "full_sha": "41aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 5, "score": 88.5, "secrets_count": 1, "tests_failed": 0, "tests_passed": 8, "tests_total": 8}];
+    const timeline = [{"avg_complexity": 6.5, "branch": "main", "commit_sha": "01aaaaa", "completed_at": "2026-11-27T22:41:08.429026", "findings_count": 0, "full_sha": "01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 1, "score": 62.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 4, "tests_total": 4}, {"avg_complexity": 6.1, "branch": "main", "commit_sha": "11aaaaa", "completed_at": "2026-11-28T22:41:08.429026", "findings_count": 0, "full_sha": "11aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 2, "score": 70.5, "secrets_count": 0, "tests_failed": 0, "tests_passed": 5, "tests_total": 5}, {"avg_complexity": 5.7, "branch": "main", "commit_sha": "21aaaaa", "completed_at": "2026-11-29T22:41:08.429026", "findings_count": 0, "full_sha": "21aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 3, "score": 68.0, "secrets_count": 0, "tests_failed": 1, "tests_passed": 5, "tests_total": 6}, {"avg_complexity": 5.3, "branch": "main", "commit_sha": "31aaaaa", "completed_at": "2026-11-30T22:41:08.429026", "findings_count": 0, "full_sha": "31aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 4, "score": 81.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 7, "tests_total": 7}, {"avg_complexity": 4.9, "branch": "main", "commit_sha": "41aaaaa", "completed_at": "2026-12-01T22:41:08.429026", "findings_count": 3, "full_sha": "41aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 5, "score": 88.5, "secrets_count": 1, "tests_failed": 0, "tests_passed": 8, "tests_total": 8}];
     const css = getComputedStyle(document.documentElement);
     const v = (name) => css.getPropertyValue(name).trim();
     new Chart(document.getElementById("trend-chart"), {

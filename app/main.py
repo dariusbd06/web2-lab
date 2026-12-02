@@ -8,6 +8,7 @@ from app.config import get_settings
 from app.web.admin import router as admin_pages
 from app.web.classes import router as class_pages
 from app.web.dashboard import router as dashboard_pages
+from app.web.docs import router as docs_pages
 from app.web.portfolio import router as portfolio_pages
 
 settings = get_settings()
@@ -16,7 +17,9 @@ app = FastAPI(
     title="web2-lab",
     description="Automated Code Review & Educational Portfolio (P29)",
     version="0.1.0",
-    docs_url="/docs" if settings.APP_DEBUG else None,
+    # /docs is the user guide (app/web/docs.py); Swagger is the advanced reference
+    docs_url="/api-docs" if settings.APP_DEBUG else None,
+    swagger_ui_oauth2_redirect_url="/api-docs/oauth2-redirect",
     redoc_url="/redoc" if settings.APP_DEBUG else None,
 )
 
@@ -39,7 +42,7 @@ app.include_router(auth_router, prefix="/auth", tags=["Auth"])
 app.include_router(api_router, prefix="/api")
 
 # Server-rendered pages (Jinja2 + HTMX, D-001)
-for pages in (dashboard_pages, portfolio_pages, class_pages, admin_pages):
+for pages in (dashboard_pages, portfolio_pages, class_pages, admin_pages, docs_pages):
     app.include_router(pages, tags=["Pages"], include_in_schema=False)
 
 
@@ -47,5 +50,5 @@ for pages in (dashboard_pages, portfolio_pages, class_pages, admin_pages):
 def root_index():
     return {
         "message": "Welcome to web2-lab API",
-        "docs": "/docs" if settings.APP_DEBUG else "disabled",
+        "docs": "/docs",
     }

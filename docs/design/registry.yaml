@@ -62,6 +62,13 @@ designs:
     status: implemented  # mock pre-approved 2026-12-01; screenshots reviewed 2026-12-01
     source: app/services/badges.py
     mock: docs/design/mocks/DS-009.html
+  - id: DS-011
+    name: User guide and API reference
+    kind: screen
+    status: implemented  # mock pre-approved 2026-12-03; screenshots reviewed 2026-12-03
+    source: app/templates/docs.html
+    mock: docs/design/mocks/DS-011.html
+    screens: docs/design/screens/DS-011{,.320}.{light,dark}.png
   - id: DS-010
     name: Toggle switch
     kind: component

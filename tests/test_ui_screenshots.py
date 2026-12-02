@@ -146,6 +146,7 @@ def screens(data: Dict[str, Any]) -> List[Tuple[str, Optional[User], str]]:
         ("DS-006", data["prof"], "/classes"),
         ("DS-007", data["prof"], f"/classes/{data['group'].id}"),
         ("DS-008", data["admin"], "/admin"),
+        ("DS-011", data["dev"], "/docs"),
     ]
 
 

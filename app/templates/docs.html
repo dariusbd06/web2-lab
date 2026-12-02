@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% from "macros.html" import card %}
+{% block title %}Guide &amp; API{% endblock %}
+
+{% set focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" %}
+{% set primary = "inline-flex items-center rounded-card bg-accent px-4 py-2 text-sm font-semibold text-surface dark:text-app transition-opacity duration-fast hover:opacity-90 " ~ focus %}
+{% set secondary = "inline-flex items-center rounded-card border border-accent px-4 py-2 text-sm font-semibold text-accent transition-opacity duration-fast hover:opacity-90 " ~ focus %}
+
+{% macro copy_block(id, value, label) -%}
+<div class="space-y-2">
+  <p class="text-sm text-muted">{{ label }}</p>
+  <div class="flex flex-wrap items-start gap-2">
+    <pre class="min-w-0 flex-1 basis-48 whitespace-pre-wrap break-all rounded-card border border-subtle p-2 font-mono text-sm"><code id="{{ id }}">{{ value }}</code></pre>
+    <button type="button" data-copy="{{ id }}" aria-label="Copy: {{ label }}" class="rounded-card border border-subtle px-4 py-2 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Copy</button>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro step(number, title) -%}
+<li class="flex flex-col gap-4 rounded-card border border-subtle p-4 sm:flex-row">
+  <span aria-hidden="true" class="flex h-8 w-8 shrink-0 self-start items-center justify-center rounded-pill bg-accent font-semibold text-surface dark:text-app">{{ number }}</span>
+  <div class="min-w-0 flex-1 space-y-2">
+    <h3 class="text-lg font-semibold">{{ title }}</h3>
+    {{ caller() }}
+  </div>
+</li>
+{%- endmacro %}
+
+{% block content %}
+{% call card() %}
+  <div class="flex flex-wrap gap-2">
+    <a class="{{ primary }}" href="/dashboard">← Back to Dashboard</a>
+    {% if user %}<a class="{{ secondary }}" href="/u/{{ user.username }}">Portfolio</a>{% endif %}
+  </div>
+  <h1 class="text-3xl font-bold leading-tight">Guide &amp; API</h1>
+  <p class="text-muted">web2-lab analyses your code every time you push to GitHub and gives it a score from 0 to 100.</p>
+  <nav aria-label="On this page" class="flex flex-wrap gap-4 text-sm">
+    <a class="text-accent underline rounded {{ focus }}" href="#quick-start">Quick start</a>
+    <a class="text-accent underline rounded {{ focus }}" href="#analysis">What gets analysed</a>
+    <a class="text-accent underline rounded {{ focus }}" href="#score">Your score</a>
+    <a class="text-accent underline rounded {{ focus }}" href="#api">API reference</a>
+  </nav>
+{% endcall %}
+
+<div id="quick-start">
+{% call card("How it works (quick start)") %}
+  <ol class="space-y-4">
+    {% call step(1, "Connect your repository") %}
+      <p>Sign in with GitHub first. There is no connect button yet, so you connect through the API:</p>
+      {% if advanced_reference %}
+      <ol class="list-decimal space-y-2 pl-6">
+        <li>Open the <a class="text-accent underline" href="/api-docs">advanced API reference</a>.</li>
+        <li>Run <code class="font-mono text-sm break-all">GET /api/repositories/github</code> to find your repository and its <code class="font-mono text-sm">id</code>.</li>
+        <li>Run <code class="font-mono text-sm break-all">POST /api/repositories/connect</code> with your repository's details. Use that <code class="font-mono text-sm">id</code> as <code class="font-mono text-sm break-all">github_repo_id</code>.</li>
+      </ol>
+      {{ copy_block("example-connect", example_connect, "Example connect request (replace the values with yours)") }}
+      {% else %}
+      <p>The advanced API reference is turned off on this server. Ask your admin to help you connect the repository.</p>
+      {% endif %}
+    {% endcall %}
+    {% call step(2, "Set up the webhook") %}
+      <p>web2-lab tries to add the webhook when you connect. On GitHub, open your repository, then <strong>Settings → Webhooks</strong>. If the address below is not listed, choose <strong>Add webhook</strong> and fill in:</p>
+      {{ copy_block("webhook-url", webhook_url, "Payload URL") }}
+      <ul class="list-disc space-y-2 pl-6">
+        <li><strong>Content type:</strong> <code class="font-mono text-sm break-all">application/json</code></li>
+        <li><strong>Secret:</strong> ask your admin for the webhook secret.</li>
+        <li><strong>Events:</strong> choose individual events, then <strong>Pushes</strong> and <strong>Pull requests</strong>.</li>
+      </ul>
+      <p class="text-sm text-muted">GitHub cannot reach a <span class="font-mono">localhost</span> address. If the Payload URL starts with it, ask your admin for the public address.</p>
+    {% endcall %}
+    {% call step(3, "Push code to GitHub") %}
+      <p>Commit your work and push it. An analysis is queued automatically.</p>
+      {{ copy_block("push-command", "git push", "Command") }}
+    {% endcall %}
+    {% call step(4, "View your score and report") %}
+      <p>Your dashboard shows the latest score for each repository. Select a repository name to see its history and findings.</p>
+      {{ copy_block("dashboard-url", base_url ~ "/dashboard", "Dashboard address") }}
+      <a class="{{ primary }}" href="/dashboard">Open dashboard</a>
+    {% endcall %}
+  </ol>
+{% endcall %}
+</div>
+
+<div id="analysis">
+{% call card("What gets analysed") %}
+  <p class="text-muted">You can turn each of these on or off per repository on your dashboard.</p>
+  <ul class="grid gap-4 sm:grid-cols-2">
+    {% for name, text, effect in [
+      ("Lint", "Looks for style problems and likely mistakes, such as unused imports. Python only, using Ruff.", "−1 point per issue, at most −25."),
+      ("Tests", "Runs your tests (pytest, npm test or PHPUnit) in an isolated container with no network, so packages cannot be downloaded while they run.", "−20 points per failed test."),
+      ("Complexity", "Measures how many different paths run through your functions. Functions above 10 are listed; split them to make them easier to read. Python only.", "−10 if the average is above 10, −20 if above 20."),
+      ("Audit", "Meant to find known vulnerabilities in the packages you depend on. Not active yet: turning it on does not run anything.", "No effect on your score today."),
+      ("Secrets", "Looks for passwords, tokens and private keys left in your code. Only the type, file, line and a short fingerprint are saved, never the secret itself.", "−30 points per secret found."),
+      ("PR comments", "Posts a summary of the results as a comment on your pull request, and updates that comment on later pushes.", "No effect on your score."),
+    ] %}
+    <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
+      <h3 class="text-lg font-semibold">{{ name }}</h3>
+      <p>{{ text }}</p>
+      <p class="text-sm text-muted">{{ effect }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+{% endcall %}
+</div>
+
+<div id="score">
+{% call card("How your score is calculated") %}
+  <p>Every analysis starts at <strong>100</strong>. The points listed above are subtracted, and the result stays between 0 and 100. Something that is turned off takes no points away. Having no tests takes no points away either, but professors see it as a risk signal.</p>
+  <p class="text-sm text-muted">Example: 5 lint issues, 1 failed test and 1 secret give 100 − 5 − 20 − 30 = 45.</p>
+  <ul class="flex flex-wrap gap-2" aria-label="Score colours">
+    <li class="rounded-pill bg-success px-3 py-1 text-sm font-semibold text-surface dark:text-app">80–100 · good</li>
+    <li class="rounded-pill bg-warning px-3 py-1 text-sm font-semibold text-surface dark:text-app">60–79 · needs work</li>
+    <li class="rounded-pill bg-danger px-3 py-1 text-sm font-semibold text-surface dark:text-app">0–59 · critical</li>
+  </ul>
+{% endcall %}
+</div>
+
+<div id="api">
+{% call card("API reference") %}
+  <p class="text-muted">The requests most people need. All except badges require you to be signed in.</p>
+  <ul class="space-y-4">
+    {% for what, request_line in [
+      ("List your GitHub repositories", "GET /api/repositories/github"),
+      ("List connected repositories", "GET /api/repositories"),
+      ("Connect a repository", "POST /api/repositories/connect"),
+      ("Change what gets analysed", "PATCH /api/repositories/{repo_id}"),
+      ("Disconnect a repository", "DELETE /api/repositories/{repo_id}"),
+      ("Show a badge (quality, tests, vulnerabilities, last-scan)", "GET /api/badges/{owner}/{repo}/{badge_type}.svg"),
+      ("Export a class report (professors and admins)", "GET /api/classes/{class_id}/export?format=csv"),
+    ] %}
+    <li class="min-w-0 border-b border-subtle pb-2">
+      <p>{{ what }}</p>
+      <code class="font-mono text-sm text-muted break-all">{{ request_line }}</code>
+    </li>
+    {% endfor %}
+  </ul>
+  {{ copy_block("badge-markdown", "![quality](" ~ base_url ~ "/api/badges/OWNER/REPO/quality.svg)", "Add a quality badge to your README (replace OWNER and REPO)") }}
+  {% if advanced_reference %}
+  <a class="{{ secondary }}" href="/api-docs">Advanced API Reference (Swagger)</a>
+  {% endif %}
+{% endcall %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll("[data-copy]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const source = document.getElementById(button.dataset.copy);
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        button.textContent = "Copied";
+      } catch (error) {
+        // No clipboard access (e.g. plain HTTP on another host): select for manual copy
+        window.getSelection().selectAllChildren(source);
+        button.textContent = "Press Ctrl+C";
+      }
+      setTimeout(() => { button.textContent = "Copy"; }, 2000);
+    });
+  });
+</script>
+{% endblock %}

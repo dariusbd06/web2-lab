@@ -18,6 +18,7 @@
 - Q-007 · What exactly is the "cramming" signal: 70% of which commits, within 48h of what? · _answered_
 - Q-008 · What does the "zero tests" signal measure while tests are not executed yet? · _answered_
 - Q-009 · Portfolio visibility: what is the default, and which projects appear? · _answered_
+- Q-010 · When and how should the dependency Audit run?
 
 ---
 
@@ -97,3 +98,9 @@
 - **Context:** A new `User` setting is needed for public visibility (404 when off). It is open whether the setting defaults to on or off for existing users, and whether every connected repository is shown or only those marked public per repository.
 - **Answer:** `User.portfolio_public` defaults to True (toggle on `/dashboard`, `/u/{username}` returns 404 when off). `Repository.is_public_portfolio` defaults to True and can be toggled per repository.
 - **Recorded as:** D-009
+
+## Q-010 · When and how should the dependency Audit run?
+- **Status:** open
+- **Blocks:** dependency audit results, the critical-CVE score deduction, the vulnerabilities metric
+- **Who answers:** user
+- **Context:** `Repository.enabled_audit` can be toggled, but `app/worker/tasks.py::run_analysis` never runs `pip-audit` or `npm audit`; the audit counts stay 0. The Ephemeral Container has no network (D-002). The `/docs` guide says Audit is not active yet.

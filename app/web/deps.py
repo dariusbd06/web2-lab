@@ -25,6 +25,16 @@ def page_user(request: Request, db: Session = Depends(get_db)) -> User:
         raise
 
 
+def optional_user(request: Request, db: Session = Depends(get_db)) -> User | None:
+    """The authenticated user on a public page, or None for an anonymous visitor."""
+    try:
+        return get_current_user(request, db)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            return None
+        raise
+
+
 def page_role(*roles: str) -> Callable[[User], User]:
     """RBAC for pages (D-005): 403 when the role is not allowed."""
 

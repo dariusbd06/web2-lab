@@ -48,19 +48,22 @@
   <div class="mx-auto max-w-6xl px-4 py-6 space-y-6">
     <header class="bg-surface rounded-card shadow-subtle border border-subtle px-6 py-4 flex flex-wrap items-center gap-4 justify-between">
       <a href="/dashboard" class="text-lg font-semibold">web2-lab</a>
-      
       <nav aria-label="Main" class="flex flex-wrap items-center gap-4 text-sm">
+        
         <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/dashboard">Dashboard</a>
         <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/u/admin-root">Portfolio</a>
+        
+        <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/docs">Guide &amp; API</a>
         
         <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/classes">Classes</a>
         
         
         <a class="hover:text-accent transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded" href="/admin">Admin</a>
         
+        
         <span class="text-muted">admin-root · admin</span>
+        
       </nav>
-      
     </header>
     <main class="space-y-6">
       
@@ -85,7 +88,7 @@
           <td class="py-2 pr-4 font-mono">ddddddd <span class="text-muted break-all">feature/charts</span></td>
           <td class="py-2 pr-4">
 <span class="inline-flex items-center rounded-pill border border-accent text-accent px-2 py-1 text-xs font-semibold">RUNNING</span></td>
-          <td class="py-2 text-muted">2026-12-01 13:10:48</td>
+          <td class="py-2 text-muted">2026-12-02 22:40:28</td>
         </tr>
       
         <tr data-job-id="13" data-stuck="true" class="border-b border-subtle bg-danger/5">
@@ -94,7 +97,7 @@
           <td class="py-2 pr-4 font-mono">eeeeeee <span class="text-muted break-all">main</span></td>
           <td class="py-2 pr-4">
 <span class="inline-flex items-center rounded-pill border border-accent text-accent px-2 py-1 text-xs font-semibold">RUNNING</span></td>
-          <td class="py-2 text-muted">2026-12-01 10:11:28</td>
+          <td class="py-2 text-muted">2026-12-02 19:41:08</td>
         </tr>
       
         <tr data-job-id="14" data-stuck="false" class="border-b border-subtle ">
@@ -121,51 +124,57 @@
       <thead class="text-left text-muted border-b border-subtle"><tr><th class="py-2 pr-4">User</th><th class="py-2">Role</th></tr></thead>
       <tbody>
       
-        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">admin-root</td><td class="py-2"><form id="role-4" hx-post="/admin/users/4/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex items-center gap-2">
+        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">admin-root</td><td class="py-2"><form id="role-4" hx-post="/admin/users/4/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex flex-wrap items-center gap-2">
   <label class="sr-only" for="role-select-4">Role for admin-root</label>
   <select id="role-select-4" name="role" class="rounded-card border border-subtle bg-surface px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
     <option value="developer" >developer</option><option value="profesor" >profesor</option><option value="admin" selected>admin</option>
   </select>
   
+  
 </form></td></tr>
       
-        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">ana-dev</td><td class="py-2"><form id="role-1" hx-post="/admin/users/1/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex items-center gap-2">
+        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">ana-dev</td><td class="py-2"><form id="role-1" hx-post="/admin/users/1/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex flex-wrap items-center gap-2">
   <label class="sr-only" for="role-select-1">Role for ana-dev</label>
   <select id="role-select-1" name="role" class="rounded-card border border-subtle bg-surface px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
     <option value="developer" selected>developer</option><option value="profesor" >profesor</option><option value="admin" >admin</option>
   </select>
   
+  
 </form></td></tr>
       
-        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">bogdan</td><td class="py-2"><form id="role-5" hx-post="/admin/users/5/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex items-center gap-2">
+        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">bogdan</td><td class="py-2"><form id="role-5" hx-post="/admin/users/5/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex flex-wrap items-center gap-2">
   <label class="sr-only" for="role-select-5">Role for bogdan</label>
   <select id="role-select-5" name="role" class="rounded-card border border-subtle bg-surface px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
     <option value="developer" selected>developer</option><option value="profesor" >profesor</option><option value="admin" >admin</option>
   </select>
   
+  
 </form></td></tr>
       
-        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">carla</td><td class="py-2"><form id="role-6" hx-post="/admin/users/6/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex items-center gap-2">
+        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">carla</td><td class="py-2"><form id="role-6" hx-post="/admin/users/6/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex flex-wrap items-center gap-2">
   <label class="sr-only" for="role-select-6">Role for carla</label>
   <select id="role-select-6" name="role" class="rounded-card border border-subtle bg-surface px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
     <option value="developer" selected>developer</option><option value="profesor" >profesor</option><option value="admin" >admin</option>
   </select>
   
+  
 </form></td></tr>
       
-        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">new-dev</td><td class="py-2"><form id="role-2" hx-post="/admin/users/2/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex items-center gap-2">
+        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">new-dev</td><td class="py-2"><form id="role-2" hx-post="/admin/users/2/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex flex-wrap items-center gap-2">
   <label class="sr-only" for="role-select-2">Role for new-dev</label>
   <select id="role-select-2" name="role" class="rounded-card border border-subtle bg-surface px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
     <option value="developer" selected>developer</option><option value="profesor" >profesor</option><option value="admin" >admin</option>
   </select>
   
+  
 </form></td></tr>
       
-        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">prof-ionescu</td><td class="py-2"><form id="role-3" hx-post="/admin/users/3/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex items-center gap-2">
+        <tr class="border-b border-subtle"><td class="py-2 pr-4 break-all">prof-ionescu</td><td class="py-2"><form id="role-3" hx-post="/admin/users/3/role" hx-target="this" hx-swap="outerHTML" hx-trigger="change" class="flex flex-wrap items-center gap-2">
   <label class="sr-only" for="role-select-3">Role for prof-ionescu</label>
   <select id="role-select-3" name="role" class="rounded-card border border-subtle bg-surface px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
     <option value="developer" >developer</option><option value="profesor" selected>profesor</option><option value="admin" >admin</option>
   </select>
+  
   
 </form></td></tr>
       
@@ -178,5 +187,15 @@
     </main>
   </div>
   
+<script>
+  // htmx 1.x does not swap 4xx responses; show the 400 warning from the role form
+  document.addEventListener("htmx:beforeSwap", function (evt) {
+    if (evt.detail.xhr.status === 400 && evt.detail.elt.id && evt.detail.elt.id.startsWith("role-")) {
+      evt.detail.shouldSwap = true;
+      evt.detail.isError = false;
+    }
+  });
+</script>
+
 </body>
 </html>
