@@ -14,9 +14,9 @@
 - D-006 · Commit activity stored per commit from push webhooks (CommitEvent)
 - D-009 · Public portfolio visibility: per-user and per-repository flags, default on
 - D-010 · Generic secret findings in test files are informational
-- D-011 · Professor risk signals: counted secret, zero tests, 48h commit concentration
 - D-012 · Execution isolation: offline analysis containers and a prebuilt-only dependency install container
 - D-013 · Tests run offline; "tests could not run" is distinct from "no tests"
+- D-014 · Professor risk signals: counted secret, zero tests, 48h commit concentration, tests could not run
 
 ---
 
@@ -86,16 +86,6 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-03
 
-## D-011 · Professor risk signals: counted secret, zero tests, 48h commit concentration
-- **Status:** approved
-- **Date:** 2026-12-03
-- **Rule:** Un repository dintr-o clasă primește un Semnal de Risc când: (a) ultimul Job de Analiză finalizat are cel puțin un secret numărat (D-010); (b) ultimul Job de Analiză finalizat are `tests.total == 0` și testele nu sunt în starea „could not run” (D-013); (c) repository-ul are cel puțin 3 commit-uri (CommitEvent) până la momentul de referință și peste 70% dintre ele sunt concentrate în cele 48 de ore dinaintea `ClassGroup.deadline`, sau dinaintea momentului curent când clasa nu are deadline. `ClassGroup.deadline` este un `DateTime` opțional.
-- **Why:** Semnale simple și explicabile, fără alarme false din fixture-uri sau din teste care nu au putut rula.
-- **Rejected:** Semnal „zero tests” și atunci când instalarea dependențelor eșuează.
-- **Evidence:** Aprobarea utilizatorului (2026-12-03); `app/services/risk.py`.
-- **Source:** user · confidence high
-- **Confirmed:** 2026-12-03
-
 ## D-012 · Execution isolation: offline analysis containers and a prebuilt-only dependency install container
 - **Status:** approved
 - **Date:** 2026-12-03
@@ -104,6 +94,7 @@
 - **Rejected:** Rețea în containerul de teste; instalarea din sursă (sdist, scripturi de instalare); rularea instrumentelor pe gazdă.
 - **Evidence:** Q-011 (răspuns 2026-12-03); `app/analyzer/deps.py`, `app/analyzer/sandbox.py`.
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-03
 
 ## D-013 · Tests run offline; "tests could not run" is distinct from "no tests"
 - **Status:** approved
@@ -112,4 +103,14 @@
 - **Why:** Un proiect ale cărui teste nu pornesc nu este un proiect fără teste.
 - **Rejected:** Raportarea ca zero teste.
 - **Evidence:** Q-011 (răspuns 2026-12-03); `app/worker/tasks.py`, `app/analyzer/checks.py::classify_test_run`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-03
+
+## D-014 · Professor risk signals: counted secret, zero tests, 48h commit concentration, tests could not run
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** Un repository dintr-o clasă primește un Semnal de Risc când: (a) ultimul Job de Analiză finalizat are cel puțin un secret numărat (D-010); (b) ultimul Job de Analiză finalizat are `tests.total == 0` și testele nu sunt în starea „could not run” (D-013); (c) repository-ul are cel puțin 3 commit-uri (CommitEvent) până la momentul de referință și peste 70% dintre ele sunt concentrate în cele 48 de ore dinaintea `ClassGroup.deadline`, sau dinaintea momentului curent când clasa nu are deadline; (d) ultimul Job de Analiză finalizat are `test_status == "could_not_run"`, inclusiv când doar o parte din limbaje nu au rulat. `ClassGroup.deadline` este un `DateTime` opțional. Semnalul (d) nu schimbă scorul.
+- **Why:** Un `requirements.txt` stricat nu trebuie să treacă neobservat cu scor 100.
+- **Rejected:** Fără semnal pentru teste care nu au putut rula (D-011).
+- **Evidence:** Cererea utilizatorului (2026-12-03); `app/services/risk.py`.
 - **Source:** user · confidence high

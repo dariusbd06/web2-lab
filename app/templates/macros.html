@@ -20,7 +20,7 @@
 {%- endmacro %}
 
 {% macro signal_pill(name) -%}
-{% set label = {"secret_detected": "Secret detected", "zero_tests": "Zero tests", "cramming": "48h cramming"}[name] %}
+{% set label = {"secret_detected": "Secret detected", "zero_tests": "Zero tests", "cramming": "48h cramming", "tests_could_not_run": "Tests could not run"}[name] %}
 <span data-signal="{{ name }}" class="inline-flex items-center rounded-pill px-2 py-1 text-xs font-semibold text-surface dark:text-app bg-{{ 'danger' if name == 'secret_detected' else 'warning' }}">{{ label }}</span>
 {%- endmacro %}
 

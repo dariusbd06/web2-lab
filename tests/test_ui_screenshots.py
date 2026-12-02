@@ -133,7 +133,9 @@ def seed(db: Session) -> Dict[str, Any]:
     leaky = _repo(db, s1, "lab-03", 91003)
     _jobs(db, leaky, [71.0, 58.0], secrets_last=1, tests_last=0)
     crammed = _repo(db, s2, "lab-03", 91004)
-    _jobs(db, crammed, [84.0, 92.0])
+    broken = _jobs(db, crammed, [84.0, 92.0])[-1]
+    broken.metrics = {**broken.metrics, "test_status": "could_not_run",
+                      "tests": {"passed": 0, "failed": 0, "total": 0}}
     for i in range(9):
         db.add(CommitEvent(repository_id=crammed.id, commit_sha=f"c{i}".ljust(40, "c"),
                            committed_at=NOW - timedelta(hours=2 + i * 4 if i < 8 else 24 * 9)))

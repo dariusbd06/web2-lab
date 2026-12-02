@@ -17,7 +17,7 @@ from app.services.risk import class_report
 router = APIRouter()
 
 CSV_COLUMNS = ["username", "repository_count", "avg_score", "secret_detected", "zero_tests",
-               "cramming", "risk_signals", "alert_count"]
+               "cramming", "risk_signals", "alert_count", "tests_could_not_run"]
 
 
 def get_class_for(db: Session, class_id: int, user: User) -> ClassGroup:
@@ -65,5 +65,6 @@ def export_class(
             "cramming": "cramming" in r["risk_signals"],
             "risk_signals": ";".join(r["risk_signals"]),
             "alert_count": r["alert_count"],
+            "tests_could_not_run": "tests_could_not_run" in r["risk_signals"],
         })
     return Response(out.getvalue(), media_type="text/csv", headers=disposition)

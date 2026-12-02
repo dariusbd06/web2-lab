@@ -76,7 +76,7 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
    - Ghidul pentru utilizatori este la `/docs` (public, `app/web/docs.py`, afișează `APP_URL` ca adresă de webhook); referința Swagger este la `/api-docs`, doar cu `APP_DEBUG`.
    - Developerul folosește `/dashboard`: conectare repository din dialog (`app/services/repositories.py`, comun cu API-ul), repository-uri conectate, comutatoare de verificări și vizibilitate, istoric per commit, delte și grafice Chart.js (scor, complexitate, teste).
    - Portofoliul public `/u/{username}` (404 când `portfolio_public` este oprit, D-009): proiecte publice, tech stack detectat, commit-uri pe săptămână (din `CommitEvent`, D-006) și Badge-uri SVG (C-006).
-   - Profesorul accesează `/classes` și `/classes/{class_id}`: studenți, repository-uri cu Semnale de Risc (D-007) și export CSV/JSON (C-004).
+   - Profesorul accesează `/classes` și `/classes/{class_id}`: studenți, repository-uri cu Semnale de Risc (D-014) și export CSV/JSON (C-004).
    - Adminul accesează `/admin`: roluri utilizatori și monitorizarea joburilor active sau blocate.
 
 ## State and storage

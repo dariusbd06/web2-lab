@@ -11,6 +11,7 @@
 - D-002 · Execution isolation: ephemeral Docker containers with strict resource limits and disabled network · _superseded-by D-012_
 - D-007 · Professor risk signals: secret detected, zero tests, 48h commit concentration · _superseded-by D-011_
 - D-008 · Tests execute inside the Ephemeral Container; counts feed metrics · _superseded-by D-013_
+- D-011 · Professor risk signals: counted secret, zero tests, 48h commit concentration · _superseded-by D-014_
 
 ---
 
@@ -43,3 +44,12 @@
 - **Evidence:** Q-008 (răspuns 2026-12-01).
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-01
+
+## D-011 · Professor risk signals: counted secret, zero tests, 48h commit concentration
+- **Status:** superseded-by D-014
+- **Date:** 2026-12-03
+- **Rule:** Un repository dintr-o clasă primește un Semnal de Risc când: (a) ultimul Job de Analiză finalizat are cel puțin un secret numărat (D-010); (b) ultimul Job de Analiză finalizat are `tests.total == 0` și testele nu sunt în starea „could not run” (D-013); (c) repository-ul are cel puțin 3 commit-uri (CommitEvent) până la momentul de referință și peste 70% dintre ele sunt concentrate în cele 48 de ore dinaintea `ClassGroup.deadline`, sau dinaintea momentului curent când clasa nu are deadline. `ClassGroup.deadline` este un `DateTime` opțional.
+- **Why:** Semnale simple și explicabile, fără alarme false din fixture-uri sau din teste care nu au putut rula.
+- **Rejected:** Semnal „zero tests” și atunci când instalarea dependențelor eșuează.
+- **Evidence:** Aprobarea utilizatorului (2026-12-03); `app/services/risk.py`.
+- **Source:** user · confidence high

@@ -1,4 +1,4 @@
-"""Professor risk signals (D-011) and class reports (C-004)."""
+"""Professor risk signals (D-014) and class reports (C-004)."""
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
@@ -12,7 +12,7 @@ from app.services.activity import as_utc, commit_times
 CRAMMING_WINDOW = timedelta(hours=48)
 CRAMMING_SHARE = 0.7
 CRAMMING_MIN_COMMITS = 3  # a brand-new repository with 1-2 commits is never flagged
-SIGNALS = ("secret_detected", "zero_tests", "cramming")
+SIGNALS = ("secret_detected", "zero_tests", "cramming", "tests_could_not_run")
 
 
 def compute_repo_risk(
@@ -21,9 +21,9 @@ def compute_repo_risk(
     deadline: Optional[datetime],
     now: Optional[datetime] = None,
 ) -> Dict[str, Any]:
-    """Signals for one repository (D-011).
+    """Signals for one repository (D-014).
 
-    (a)/(b) come from the latest COMPLETED analysis; with none, they are not raised.
+    (a)/(b)/(d) come from the latest COMPLETED analysis; with none, they are not raised.
     (c) at least 3 commits up to the reference time (class deadline, else now), and
     more than 70% of them fall in the 48h before it.
     """
@@ -35,9 +35,9 @@ def compute_repo_risk(
         .first()
     )
     metrics = (job.metrics or {}) if job else {}
-    # D-011: tests that could not run say nothing about whether there are any
-    no_tests = (int(metrics.get("tests", {}).get("total", 0)) == 0
-                and metrics.get("test_status") != "could_not_run")
+    # Tests that could not run say nothing about whether there are any: separate signal (d)
+    could_not_run = metrics.get("test_status") == "could_not_run"
+    no_tests = int(metrics.get("tests", {}).get("total", 0)) == 0 and not could_not_run
 
     times = [t for t in commit_times(db, [repo.id]) if t <= ref]
     in_window = sum(1 for t in times if t > ref - CRAMMING_WINDOW)
@@ -49,6 +49,7 @@ def compute_repo_risk(
         "latest_job_id": job.id if job else None,
         "secret_detected": bool(job) and int(metrics.get("secrets_count", 0)) > 0,
         "zero_tests": bool(job) and no_tests,
+        "tests_could_not_run": bool(job) and could_not_run,
         "cramming": len(times) >= CRAMMING_MIN_COMMITS and share > CRAMMING_SHARE,
         "window_share": share,
         "commit_count": len(times),
