@@ -16,6 +16,7 @@ from app.services.repositories import (
     administered_repos,
     claimable_record,
     connect,
+    disconnect,
     github_details,
 )
 from app.web.deps import page_user, templates
@@ -55,6 +56,13 @@ def latest_job(db: Session, repo_id: int, completed: bool = False) -> AnalysisJo
     return query.order_by(AnalysisJob.id.desc()).first()
 
 
+def _own_inactive(db: Session, user: User, repo_id: int | None) -> Repository | None:
+    repo = db.get(Repository, repo_id) if repo_id else None
+    if repo is None or repo.is_active or repo.owner_id != user.id:
+        return None
+    return repo
+
+
 def rerun_source(db: Session, repo: Repository) -> AnalysisJob | None:
     """The completed analysis of the default branch that "Re-run analysis" repeats."""
     return (
@@ -75,6 +83,8 @@ def dashboard(
     connected: int | None = None,
     webhook: str | None = None,
     connect_error: str | None = None,
+    disconnected: int | None = None,
+    hook: str | None = None,
     user: User = Depends(page_user),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -94,6 +104,8 @@ def dashboard(
         {"user": user, "rows": rows, "toggles": TOGGLES,
          "connected": next((r for r in repos if r.id == connected), None),
          "webhook_missing": webhook == "missing",
+         "disconnected": _own_inactive(db, user, disconnected),
+         "hook_left": hook == "left",
          "connect_error": CONNECT_ERRORS.get(connect_error or "")},
     )
 
@@ -226,3 +238,14 @@ def job_detail(
     return templates.TemplateResponse(
         request, "job_detail.html", {"user": user, "repo": repo, "job": job, "findings": findings}
     )
+
+
+@router.post("/dashboard/repos/{repo_id}/disconnect")
+def disconnect_from_dashboard(
+    repo_id: int, user: User = Depends(page_user), db: Session = Depends(get_db)
+) -> Response:
+    repo = owned_repo(db, repo_id, user)
+    removed = disconnect(db, user, repo)
+    query = f"disconnected={repo.id}" + ("" if removed else "&hook=left")
+    return RedirectResponse(f"/dashboard?{query}", status_code=status.HTTP_303_SEE_OTHER)
+

@@ -169,6 +169,7 @@ def screens(data: Dict[str, Any]) -> List[Tuple[str, Optional[User], str]]:
         ("DS-007", data["prof"], f"/classes/{data['group'].id}"),
         ("DS-008", data["admin"], "/admin"),
         ("DS-011", data["dev"], "/docs"),
+        ("DS-013", None, "/"),
     ]
 
 
@@ -184,7 +185,7 @@ def test_write_mocks(client: TestClient, db_session: Session) -> None:
     out.mkdir(parents=True, exist_ok=True)
     for ds_id, user, path in screens(data):
         _login(client, user)
-        resp = client.get(path)
+        resp = client.get(path, headers={"Accept": "text/html"})
         assert resp.status_code == 200, (ds_id, resp.text[:200])
         (out / f"{ds_id}.html").write_text(resp.text, encoding="utf-8")
 
@@ -217,7 +218,8 @@ def test_screenshots(
     def through_app(route: Route) -> None:
         req = route.request
         resp = client.request(req.method, req.url.replace("http://testserver", ""),
-                              content=req.post_data_buffer)
+                              content=req.post_data_buffer,
+                              headers={"Accept": req.headers.get("accept", "*/*")})
         route.fulfill(status=resp.status_code, body=resp.content,
                       headers={k: v for k, v in resp.headers.items()
                                if k.lower() != "content-length"})

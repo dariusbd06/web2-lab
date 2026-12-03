@@ -23,7 +23,11 @@
   {% endif %}
 {% endcall %}
 
+{% set analysing = jobs | selectattr("status", "in", ["QUEUED", "RUNNING"]) | list %}
 {% call card("Commit history") %}
+  {% if analysing %}
+  <p class="text-sm text-muted" role="status" data-auto-refresh="5">Analysis in progress. This page refreshes every 5 seconds.</p>
+  {% endif %}
   {% if jobs %}
   <div class="relative overflow-x-auto">
     <table class="w-full text-sm">
@@ -54,6 +58,10 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
+  const refresh = document.querySelector("[data-auto-refresh]");
+  if (refresh) setTimeout(() => location.reload(), Number(refresh.dataset.autoRefresh) * 1000);
+</script>
 {% if timeline %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>

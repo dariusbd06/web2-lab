@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     # GitHub OAuth & Webhooks
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
+    ADMIN_GITHUB_LOGINS: str = ""  # comma-separated GitHub usernames made admin at login
     GITHUB_REDIRECT_URI: str = ""  # OAuth callback; default <public url>/auth/github/callback
     GITHUB_WEBHOOK_SECRET: str = ""
     WEBHOOK_SECRET_GLOBAL: str = "web2lab_webhook_default_secret"
@@ -50,6 +51,10 @@ class Settings(BaseSettings):
         if scheme in ("postgres", "postgresql", "postgresql+asyncpg"):
             scheme = "postgresql+psycopg2"
         return f"{scheme}{separator}{rest}"
+
+    @property
+    def admin_logins(self) -> set[str]:
+        return {n.strip().lower() for n in self.ADMIN_GITHUB_LOGINS.split(",") if n.strip()}
 
     @property
     def external_url(self) -> str:

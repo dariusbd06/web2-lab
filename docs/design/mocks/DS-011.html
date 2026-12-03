@@ -58,6 +58,9 @@
         
         
         <span class="text-muted">ana-dev · developer</span>
+        <form method="post" action="/logout">
+          <button class="rounded-card border border-subtle px-3 py-1 transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">Log out</button>
+        </form>
         
       </nav>
     </header>
@@ -101,7 +104,7 @@
   <div class="min-w-0 flex-1 space-y-2">
     <h3 class="text-lg font-semibold">Check the webhook</h3>
     
-      <p>web2-lab adds the webhook for you when you connect. If your dashboard says it was not added, open your repository on GitHub, then <strong>Settings → Webhooks</strong>. If the address below is not listed, choose <strong>Add webhook</strong> and fill in:</p>
+      <p>web2-lab adds the webhook for you when you connect, with a secret made for your repository. On GitHub you find it under <strong>Settings → Webhooks</strong> with this address:</p>
       <div class="space-y-2">
   <p class="text-sm text-muted">Payload URL</p>
   <div class="flex flex-wrap items-start gap-2">
@@ -109,11 +112,7 @@
     <button type="button" data-copy="webhook-url" aria-label="Copy: Payload URL" class="rounded-card border border-subtle px-4 py-2 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Copy</button>
   </div>
 </div>
-      <ul class="list-disc space-y-2 pl-6">
-        <li><strong>Content type:</strong> <code class="font-mono text-sm break-all">application/json</code></li>
-        <li><strong>Secret:</strong> ask your admin for the webhook secret.</li>
-        <li><strong>Events:</strong> choose individual events, then <strong>Pushes</strong> and <strong>Pull requests</strong>.</li>
-      </ul>
+      <p>If your dashboard says it was not added, delete any webhook with this address on GitHub, then choose <strong>Retry webhook</strong> under <strong>Connect repository</strong>. A webhook added by hand does not work, because it cannot know your repository's secret.</p>
       <p class="text-sm text-muted">GitHub cannot reach a <span class="font-mono">localhost</span> address. If the Payload URL starts with it, ask your admin for the public address.</p>
     
   </div>
@@ -165,7 +164,7 @@
     
     <li class="min-w-0 space-y-2 rounded-card border border-subtle p-4">
       <h3 class="text-lg font-semibold">Lint</h3>
-      <p>Looks for style problems and likely mistakes, such as unused imports. Python only, using Ruff.</p>
+      <p>Looks for style problems and likely mistakes, such as unused imports. Python only, using Ruff with its default rules; configuration files in your repository are ignored. If it cannot run, the report says so.</p>
       <p class="text-sm text-muted">−1 point per issue, at most −25.</p>
     </li>
     

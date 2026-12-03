@@ -58,6 +58,9 @@
         
         
         <span class="text-muted">ana-dev · developer</span>
+        <form method="post" action="/logout">
+          <button class="rounded-card border border-subtle px-3 py-1 transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">Log out</button>
+        </form>
         
       </nav>
     </header>
@@ -87,6 +90,8 @@
   </div>
 
 </section>
+
+
 
 
 
@@ -174,6 +179,9 @@
   On portfolio<span class="sr-only">: on</span>
 </button>
   </div>
+  <form method="post" action="/dashboard/repos/2/disconnect" data-confirm="Disconnect ana-dev/a-very-long-repository-name-for-the-wrapping-check? Its webhook is removed and new pushes are not analysed. You can connect it again." onsubmit="return confirm(this.dataset.confirm)">
+    <button class="rounded text-sm text-danger hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label="Disconnect ana-dev/a-very-long-repository-name-for-the-wrapping-check">Disconnect</button>
+  </form>
 
 </section>
 
@@ -247,6 +255,9 @@
   On portfolio<span class="sr-only">: on</span>
 </button>
   </div>
+  <form method="post" action="/dashboard/repos/1/disconnect" data-confirm="Disconnect ana-dev/quality-dashboard? Its webhook is removed and new pushes are not analysed. You can connect it again." onsubmit="return confirm(this.dataset.confirm)">
+    <button class="rounded text-sm text-danger hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label="Disconnect ana-dev/quality-dashboard">Disconnect</button>
+  </form>
 
 </section>
 
@@ -315,6 +326,9 @@
   On portfolio<span class="sr-only">: on</span>
 </button>
   </div>
+  <form method="post" action="/dashboard/repos/3/disconnect" data-confirm="Disconnect ana-dev/waiting-for-first-push? Its webhook is removed and new pushes are not analysed. You can connect it again." onsubmit="return confirm(this.dataset.confirm)">
+    <button class="rounded text-sm text-danger hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label="Disconnect ana-dev/waiting-for-first-push">Disconnect</button>
+  </form>
 
 </section>
 

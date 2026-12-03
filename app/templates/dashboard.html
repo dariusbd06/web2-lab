@@ -14,6 +14,10 @@
   </div>
 {% endcall %}
 
+{% if disconnected %}
+<p role="status" class="rounded-card border border-success bg-surface p-4 break-words">✓ <strong>{{ disconnected.full_name }}</strong> was disconnected.{% if hook_left %} GitHub did not confirm it, so remove the webhook on GitHub under Settings → Webhooks.{% endif %}</p>
+{% endif %}
+
 {% if connect_error %}
 <p role="alert" class="rounded-card border border-danger bg-surface p-4">⚠ {{ connect_error }}</p>
 {% elif connected and webhook_missing %}
@@ -68,6 +72,9 @@
   <div class="flex flex-wrap gap-2" aria-label="Checks for {{ repo.full_name }}">
     {% for field, label in toggles.items() %}{% include "partials/toggle.html" %}{% endfor %}
   </div>
+  <form method="post" action="/dashboard/repos/{{ repo.id }}/disconnect" data-confirm="Disconnect {{ repo.full_name }}? Its webhook is removed and new pushes are not analysed. You can connect it again." onsubmit="return confirm(this.dataset.confirm)">
+    <button class="rounded text-sm text-danger hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label="Disconnect {{ repo.full_name }}">Disconnect</button>
+  </form>
 {% endcall %}
 {% endfor %}
 {% endblock %}

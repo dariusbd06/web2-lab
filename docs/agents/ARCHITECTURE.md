@@ -110,6 +110,12 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
 - **Sandbox:** Docker daemon local (`/var/run/docker.sock`) accesat securizat de worker.
 - **Frontend Assets:** Tailwind CSS și Chart.js livrate prin CDN; HTMX livrat prin CDN/local static.
 
+## Reguli de implementare (audit 2026-12-03)
+- Ruff rulează cu `--no-cache --isolated`; o rulare neterminată este `metrics.lint_status = "could_not_run"`. Auditul dependențelor are `audit_status = "not_run"` (Q-010).
+- Worker-ul preia exact SHA-ul cerut (sau `refs/pull/<N>/head`), cu `--depth 2`, doar de la `https://github.com/`; scanările nu urmează linkuri simbolice.
+- Webhook-urile cer secretul repository-ului; secretul global verifică doar un `ping` fără repository. State-ul OAuth e legat de browser printr-un cookie HttpOnly.
+- `/` servește pagina de start browserelor (JSON pentru alți clienți); `ADMIN_GITHUB_LOGINS` acordă rolul `admin` la login.
+
 ## Render
 `render.yaml` publică serviciul web (`python -m app.serve`: migrații, apoi `0.0.0.0:$PORT`), PostgreSQL și Key Value pe planul free. Worker-ul cu Docker nu rulează pe Render (Q-013); pornește doar dacă daemonul Docker și imaginea runner sunt disponibile.
 

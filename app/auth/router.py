@@ -123,6 +123,9 @@ def github_callback(
         user.avatar_url = avatar_url or user.avatar_url
         user.github_access_token = access_token
 
+    if username.lower() in settings.admin_logins:
+        user.role = "admin"
+
     db.commit()
     db.refresh(user)
 

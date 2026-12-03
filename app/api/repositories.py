@@ -16,6 +16,7 @@ from app.services.repositories import (
     administered_repos,
     claimable_record,
     connect,
+    disconnect,
     github_details,
 )
 
@@ -182,13 +183,6 @@ def disconnect_repository(
     if repo.owner_id != current_user.id and current_user.role != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied")
 
-    # Delete GitHub webhook if hook_id exists
-    if repo.github_hook_id:
-        gh_service = GitHubService(access_token=current_user.github_access_token)
-        gh_service.delete_repo_webhook(full_name=repo.full_name, hook_id=repo.github_hook_id)
-
-    repo.is_active = False
-    repo.github_hook_id = None
-    db.commit()
+    disconnect(db, current_user, repo)
 
     return {"message": f"Repository {repo.full_name} disconnected successfully"}

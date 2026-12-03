@@ -9,6 +9,7 @@ from app.web.admin import router as admin_pages
 from app.web.classes import router as class_pages
 from app.web.dashboard import router as dashboard_pages
 from app.web.docs import router as docs_pages
+from app.web.home import router as home_pages
 from app.web.portfolio import router as portfolio_pages
 
 settings = get_settings()
@@ -43,13 +44,5 @@ app.include_router(auth_router, prefix="/auth", tags=["Auth"])
 app.include_router(api_router, prefix="/api")
 
 # Server-rendered pages (Jinja2 + HTMX, D-001)
-for pages in (dashboard_pages, portfolio_pages, class_pages, admin_pages, docs_pages):
+for pages in (home_pages, dashboard_pages, portfolio_pages, class_pages, admin_pages, docs_pages):
     app.include_router(pages, tags=["Pages"], include_in_schema=False)
-
-
-@app.get("/", summary="Root index")
-def root_index():
-    return {
-        "message": "Welcome to web2-lab API",
-        "docs": "/docs",
-    }

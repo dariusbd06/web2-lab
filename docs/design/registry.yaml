@@ -62,6 +62,13 @@ designs:
     status: implemented  # mock pre-approved 2026-12-01; screenshots reviewed 2026-12-01
     source: app/services/badges.py
     mock: docs/design/mocks/DS-009.html
+  - id: DS-013
+    name: Start page
+    kind: screen
+    status: implemented  # requested with the P1 plan 2026-12-03; screenshots reviewed 2026-12-03
+    source: app/templates/home.html
+    mock: docs/design/mocks/DS-013.html
+    screens: docs/design/screens/DS-013{,.320}.{light,dark}.png
   - id: DS-012
     name: Connect repository dialog
     kind: component

@@ -2,6 +2,7 @@
 import secrets
 from typing import Any, Dict, List, Optional
 
+import httpx
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -83,3 +84,24 @@ def connect(
     db.commit()
     db.refresh(repo)
     return repo, hook_id is not None
+
+
+def disconnect(db: Session, user: User, repo: Repository) -> bool:
+    """Deactivate a repository and delete its GitHub webhook.
+
+    Returns False when the webhook could not be deleted and is left on GitHub.
+    """
+    removed = True
+    if repo.github_hook_id:
+        service = GitHubService(access_token=user.github_access_token)
+        try:
+            removed = service.delete_repo_webhook(
+                full_name=repo.full_name, hook_id=repo.github_hook_id
+            )
+        except httpx.HTTPError:
+            removed = False
+    repo.is_active = False
+    repo.github_hook_id = None
+    db.commit()
+    return removed
+
