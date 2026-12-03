@@ -39,6 +39,11 @@ def format_pr_comment_body(
             f"{tests_summary} (some could not run)" if tests.get("total") else "could not run"
         )
     audit_summary = f"Critical: {audit.get('critical', 0)}, High: {audit.get('high', 0)}"
+    if metrics.get("audit_status") == "not_run":
+        audit_summary = "not run"
+    lint_summary = f"{metrics.get('lint_count', 0)} issues"
+    if metrics.get("lint_status") == "could_not_run":
+        lint_summary = "could not run"
     tests_delta = f"{comparison.get('tests_failed_delta', 0):+d} failed"
     lint_delta = f"{comparison.get('lint_issues_delta', 0):+d}"
     cc_delta = f"{comparison.get('avg_complexity_delta', 0.0):+.2f}"
@@ -54,7 +59,7 @@ def format_pr_comment_body(
         "| :--- | :--- | :--- |",
         f"| **Quality Score** | **{score}/100** | {score_delta_str or '—'} |",
         f"| **Tests** | {tests_summary} | {tests_delta} |",
-        f"| **Lint Issues** | {metrics.get('lint_count', 0)} issues | {lint_delta} |",
+        f"| **Lint Issues** | {lint_summary} | {lint_delta} |",
         f"| **Cyclomatic Complexity** | {cc_summary} | {cc_delta} |",
         f"| **Vulnerabilities** | {audit_summary} | — |",
         "",

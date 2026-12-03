@@ -99,7 +99,7 @@ def pipeline(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Dict[str, 
     monkeypatch.setattr(tasks, "SessionLocal", worker_session)
 
     def fake_clone(clone_url: str, branch: str, commit_sha: str, target_dir: str,
-                   timeout: int = 30) -> bool:
+                   timeout: int = 30, pr_number: Optional[int] = None) -> bool:
         for name, content in WORKSPACE_FILES.items():
             with open(os.path.join(target_dir, name), "w") as fh:
                 fh.write(content)

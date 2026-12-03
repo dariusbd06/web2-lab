@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -10,11 +11,12 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from app.analyzer.checks import (
+    RUFF_COMMAND,
     calculate_diff_metrics,
     calculate_python_complexity,
     calculate_quality_score,
     detect_languages,
-    parse_ruff_output,
+    lint_run,
 )
 from app.analyzer.deps import INSTALL_COMMANDS, MANIFEST_NAMES
 from app.analyzer.secrets import is_counted_secret, scan_directory_for_secrets
@@ -78,36 +80,61 @@ def build_sandbox_container_config(
     return config
 
 
+class ContainerOutput(str):
+    """Container stdout, with the exit code when Docker reports one."""
+
+    exit_code: Optional[int]
+
+    def __new__(cls, text: str, exit_code: Optional[int] = None) -> "ContainerOutput":
+        output = super().__new__(cls, text)
+        output.exit_code = exit_code
+        return output
+
+
+_GITHUB_URL = re.compile(r"https://github\.com/[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+/?")
+
+
+def is_allowed_clone_url(url: str) -> bool:
+    """Only public GitHub over HTTPS: no local paths, other hosts or git options."""
+    return bool(_GITHUB_URL.fullmatch(url)) and url.rstrip("/").rsplit("/", 1)[1] not in (".", "..")
+
+
 def shallow_clone_repo(
     clone_url: str,
     branch: str,
     commit_sha: str,
     target_dir: str,
     timeout: int = 30,
+    pr_number: Optional[int] = None,
 ) -> bool:
-    """Clone shallowly with depth 1 to prevent downloading large histories."""
-    try:
-        cmd = [
-            "git",
-            "clone",
-            "--depth",
-            "1",
-            "--single-branch",
-            "--branch",
-            branch,
-            clone_url,
-            target_dir,
-        ]
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-        if res.returncode == 0:
-            return True
+    """Check out exactly `commit_sha`, with its parent for the diff metrics.
 
-        # Fallback if shallow clone by branch failed: clone and checkout commit
-        fallback_cmd = ["git", "clone", "--depth", "1", clone_url, target_dir]
-        res2 = subprocess.run(fallback_cmd, capture_output=True, text=True, timeout=timeout)
-        return res2.returncode == 0
+    A pull request from a fork is also reachable through refs/pull/<N>/head. There is
+    no fallback to a branch: analysing a different commit would report a wrong score.
+    """
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", commit_sha):
+        logger.error("Refusing to fetch an invalid commit id on branch %s", branch)
+        return False
+    refs = [commit_sha] + ([f"refs/pull/{int(pr_number)}/head"] if pr_number else [])
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+
+    def git(*args: str) -> bool:
+        result = subprocess.run(
+            ["git", "-C", target_dir, *args],
+            capture_output=True, text=True, timeout=timeout, env=env,
+        )
+        return result.returncode == 0
+
+    try:
+        if not git("init", "--quiet"):
+            return False
+        for ref in refs:
+            if git("fetch", "--quiet", "--depth", "2", "--no-tags", "--", clone_url, ref):
+                if git("checkout", "--quiet", "--detach", commit_sha):
+                    return True
+        return False
     except Exception as exc:
-        logger.error("Shallow clone failed for %s: %s", clone_url, exc)
+        logger.error("Fetching %s failed for %s: %s", commit_sha[:7], clone_url, exc)
         return False
 
 
@@ -189,8 +216,9 @@ def run_container_command(
                 settings.ANALYSIS_TIMEOUT_SECONDS,
             )
 
+        state = (getattr(container, "attrs", None) or {}).get("State", {})
         logs: bytes = container.logs(stdout=True, stderr=False)
-        return logs.decode("utf-8", errors="ignore")
+        return ContainerOutput(logs.decode("utf-8", errors="ignore"), state.get("ExitCode"))
     except Exception as exc:
         if type(exc).__module__.startswith("docker") or isinstance(exc, ConnectionError):
             raise TransientInfrastructureError(f"Docker sandbox unavailable: {exc}") from exc
@@ -260,13 +288,14 @@ def run_sandbox_analysis(
     if not target_dir:
         target_dir = tempfile.mkdtemp(prefix=f"web2lab_job_{job_id}_")
         temp_dir_created = True
-        shallow_clone_repo(
-            clone_url=repo.clone_url,
-            branch=job.branch,
-            commit_sha=job.commit_sha,
-            target_dir=target_dir,
-            timeout=30,
-        )
+        if is_allowed_clone_url(repo.clone_url):
+            shallow_clone_repo(
+                clone_url=repo.clone_url,
+                branch=job.branch,
+                commit_sha=job.commit_sha,
+                target_dir=target_dir,
+                timeout=30,
+            )
 
     all_findings: List[Dict[str, Any]] = []
     test_metrics = {"passed": 0, "failed": 0, "total": 0}
@@ -298,9 +327,7 @@ def run_sandbox_analysis(
         # 4. Lint strictly inside the Ephemeral Container (D-002); no host fallback
         if repo.enabled_lint and "python" in languages:
             try:
-                logs = run_container_command(
-                    job, db, target_dir, ["ruff", "check", "--output-format=json", "."]
-                )
+                logs = run_container_command(job, db, target_dir, RUFF_COMMAND)
             except TransientInfrastructureError as exc:
                 logger.warning("Job %d: lint skipped, Docker sandbox unavailable: %s", job_id, exc)
                 logs = ""
@@ -308,7 +335,7 @@ def run_sandbox_analysis(
                 job.status = "CANCELLED"
                 db.commit()
                 return {"status": "cancelled"}
-            all_findings.extend(parse_ruff_output(logs))
+            all_findings.extend(lint_run(logs)[1])
 
         # Calculate final quality score
         secret_count = sum(

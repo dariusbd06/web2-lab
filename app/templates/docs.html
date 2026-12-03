@@ -50,13 +50,9 @@
       <a class="{{ secondary }}" href="/dashboard">Go to Connect repository</a>
     {% endcall %}
     {% call step(2, "Check the webhook") %}
-      <p>web2-lab adds the webhook for you when you connect. If your dashboard says it was not added, open your repository on GitHub, then <strong>Settings → Webhooks</strong>. If the address below is not listed, choose <strong>Add webhook</strong> and fill in:</p>
+      <p>web2-lab adds the webhook for you when you connect, with a secret made for your repository. On GitHub you find it under <strong>Settings → Webhooks</strong> with this address:</p>
       {{ copy_block("webhook-url", webhook_url, "Payload URL") }}
-      <ul class="list-disc space-y-2 pl-6">
-        <li><strong>Content type:</strong> <code class="font-mono text-sm break-all">application/json</code></li>
-        <li><strong>Secret:</strong> ask your admin for the webhook secret.</li>
-        <li><strong>Events:</strong> choose individual events, then <strong>Pushes</strong> and <strong>Pull requests</strong>.</li>
-      </ul>
+      <p>If your dashboard says it was not added, delete any webhook with this address on GitHub, then choose <strong>Retry webhook</strong> under <strong>Connect repository</strong>. A webhook added by hand does not work, because it cannot know your repository's secret.</p>
       <p class="text-sm text-muted">GitHub cannot reach a <span class="font-mono">localhost</span> address. If the Payload URL starts with it, ask your admin for the public address.</p>
     {% endcall %}
     {% call step(3, "Push code to GitHub") %}
@@ -77,7 +73,7 @@
   <p class="text-muted">You can turn each of these on or off per repository on your dashboard.</p>
   <ul class="grid gap-4 sm:grid-cols-2">
     {% for name, text, effect in [
-      ("Lint", "Looks for style problems and likely mistakes, such as unused imports. Python only, using Ruff.", "−1 point per issue, at most −25."),
+      ("Lint", "Looks for style problems and likely mistakes, such as unused imports. Python only, using Ruff with its default rules; configuration files in your repository are ignored. If it cannot run, the report says so.", "−1 point per issue, at most −25."),
       ("Tests", "Runs your tests (pytest, npm test or PHPUnit) in an isolated container with no network. First, packages from requirements.txt or package.json are installed in a separate step: published, prebuilt versions only, with install scripts off. If that fails, the report says tests could not run. PHP packages are not installed.", "−20 points per failed test. Tests that could not run take no points, but professors see a risk signal."),
       ("Complexity", "Measures how many different paths run through your functions. Functions above 10 are listed; split them to make them easier to read. Python only.", "−10 if the average is above 10, −20 if above 20."),
       ("Audit", "Meant to find known vulnerabilities in the packages you depend on. Not active yet: turning it on does not run anything.", "No effect on your score today."),

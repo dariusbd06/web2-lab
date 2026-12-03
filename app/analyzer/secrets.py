@@ -210,7 +210,8 @@ def scan_file_for_secrets(
     rel_path: str,
 ) -> List[Dict[str, Any]]:
     """Scan a single file for secrets if not in ignored paths."""
-    if is_ignored_path(rel_path):
+    # A symbolic link could point at a file on the worker host
+    if is_ignored_path(rel_path) or os.path.islink(abs_path):
         return []
 
     try:

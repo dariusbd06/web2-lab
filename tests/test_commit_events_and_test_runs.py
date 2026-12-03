@@ -36,7 +36,7 @@ def repo(db_session: Session) -> Repository:
     db_session.add(user)
     db_session.commit()
     r = Repository(github_repo_id=75010, name="w", full_name="pusher/w", owner_id=user.id,
-                   clone_url="https://github.com/pusher/w.git")
+                   clone_url="https://github.com/pusher/w.git", webhook_secret=SECRET)
     db_session.add(r)
     db_session.commit()
     return r

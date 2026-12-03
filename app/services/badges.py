@@ -82,6 +82,8 @@ def _badge_content(badge_type: str, job: Optional[AnalysisJob]) -> Tuple[str, st
     if badge_type == "vulnerabilities":
         audit = metrics.get("audit", {})
         total = sum(int(audit.get(k, 0)) for k in ("critical", "high", "medium", "low"))
+        if total == 0 and metrics.get("audit_status") != "ok":
+            return label, "not run", COLOR_MUTED
         color = (COLOR_DANGER if audit.get("critical", 0)
                  else COLOR_WARNING if total else COLOR_SUCCESS)
         return label, str(total), color

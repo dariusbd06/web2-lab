@@ -9,6 +9,9 @@
     {{ status_pill(job.status) }} {{ score_pill(job.score) if job.status == "COMPLETED" else "" }}
   </div>
   {% if job.summary %}<p class="text-muted">{{ job.summary }}</p>{% endif %}
+  {% if job.metrics and job.metrics.get("lint_status") == "could_not_run" %}
+  <p class="rounded-card border border-warning p-4" role="status">⚠ <strong>Lint could not run.</strong> The score does not include lint; this is not the same as having no issues.</p>
+  {% endif %}
   {% if job.metrics and job.metrics.get("test_status") == "could_not_run" %}
   <p class="rounded-card border border-warning p-4 break-words" role="status">⚠ <strong>Tests could not run.</strong> This is not the same as having no tests. {{ job.metrics.get("test_error", "") }}</p>
   {% endif %}

@@ -64,8 +64,11 @@ async def github_webhook(
             detail="Invalid JSON payload",
         )
 
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid JSON payload")
+
     # Resolve repository to retrieve its specific webhook_secret
-    repo_data = payload.get("repository", {})
+    repo_data = payload.get("repository") or {}
     repo_full_name = repo_data.get("full_name")
     repo_id_gh = repo_data.get("id")
 
@@ -75,19 +78,14 @@ async def github_webhook(
     elif repo_id_gh:
         repo = db.query(Repository).filter(Repository.github_repo_id == repo_id_gh).first()
 
-    # Determine secret to verify HMAC against (per-repo secret, or fallback to global)
-    candidates_secrets = []
-    if repo and repo.webhook_secret:
-        candidates_secrets.append(repo.webhook_secret)
-    if settings.WEBHOOK_SECRET_GLOBAL:
-        candidates_secrets.append(settings.WEBHOOK_SECRET_GLOBAL)
+    # D-003: the repository's own secret. The global secret is accepted only for a ping
+    # that names no repository, which reads and writes nothing.
+    if x_github_event == "ping" and not repo_data:
+        secret = settings.WEBHOOK_SECRET_GLOBAL
+    else:
+        secret = (repo.webhook_secret or "") if repo else ""
 
-    verified = any(
-        verify_hmac_signature(raw_body, x_hub_signature_256, sec)
-        for sec in candidates_secrets
-    )
-
-    if not verified:
+    if not secret or not verify_hmac_signature(raw_body, x_hub_signature_256, secret):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid HMAC signature",
@@ -151,20 +149,10 @@ async def github_webhook(
             detail="Missing commit sha or branch in payload",
         )
 
-    # If repo not yet registered in web2-lab, auto-create stub repository for tracking
-    if not repo:
-        repo = Repository(
-            github_repo_id=repo_data.get("id", 0),
-            name=repo_data.get("name", "unknown"),
-            full_name=repo_full_name or "unknown/unknown",
-            clone_url=repo_data.get("clone_url", ""),
-            default_branch=repo_data.get("default_branch", "main"),
-            owner_id=1,  # fallback owner
-            is_active=True,
-        )
-        db.add(repo)
-        db.commit()
-        db.refresh(repo)
+    # Only a connected repository can have passed verification with a push or PR event
+    assert repo is not None
+    if not repo.is_active:
+        return {"status": "ignored", "message": "Repository is disconnected"}
 
     # D-006: record push commits (deduplicated by SHA) for activity and risk signals
     if x_github_event == "push":

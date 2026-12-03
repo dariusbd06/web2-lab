@@ -52,6 +52,7 @@ def test_github_callback_success_creates_user_and_session(
     redis_client = get_redis_client()
     state = "valid_test_state_123"
     redis_client.set(f"oauth_state:{state}", 1, ex=300)
+    client.cookies.set("web2lab_oauth_state", state)
 
     response = client.get(
         f"/auth/github/callback?code=mock_code_abc&state={state}",
@@ -74,6 +75,7 @@ def test_github_callback_has_no_test_shortcut(
     """Even in the testing environment, every code is exchanged with GitHub."""
     seen = _fake_github(monkeypatch, token_status=400)
     get_redis_client().set("oauth_state:s1", 1, ex=300)
+    client.cookies.set("web2lab_oauth_state", "s1")
 
     response = client.get("/auth/github/callback?code=mock_code_abc&state=s1",
                           follow_redirects=False)

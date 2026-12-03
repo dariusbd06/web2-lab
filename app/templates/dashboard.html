@@ -17,7 +17,7 @@
 {% if connect_error %}
 <p role="alert" class="rounded-card border border-danger bg-surface p-4">⚠ {{ connect_error }}</p>
 {% elif connected and webhook_missing %}
-<p role="alert" class="rounded-card border border-warning bg-surface p-4 break-words">⚠ <strong>{{ connected.full_name }}</strong> is saved, but the webhook was not added on GitHub. <a class="text-accent underline" href="/docs#quick-start">Check or add it by hand</a>, or open “Connect repository” to retry.</p>
+<p role="alert" class="rounded-card border border-warning bg-surface p-4 break-words">⚠ <strong>{{ connected.full_name }}</strong> is saved, but the webhook was not added on GitHub. <a class="text-accent underline" href="/docs#quick-start">See how to fix it</a>, then open “Connect repository” to retry.</p>
 {% elif connected %}
 <p role="status" class="rounded-card border border-success bg-surface p-4 break-words">✓ <strong>{{ connected.full_name }}</strong> is connected. Push to it to start the first analysis.</p>
 {% endif %}

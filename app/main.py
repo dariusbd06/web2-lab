@@ -19,6 +19,7 @@ app = FastAPI(
     version="0.1.0",
     # /docs is the user guide (app/web/docs.py); Swagger is the advanced reference
     docs_url="/api-docs" if settings.APP_DEBUG else None,
+    openapi_url="/openapi.json" if settings.APP_DEBUG else None,
     swagger_ui_oauth2_redirect_url="/api-docs/oauth2-redirect",
     redoc_url="/redoc" if settings.APP_DEBUG else None,
 )

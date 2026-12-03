@@ -8,16 +8,22 @@ from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy.orm import Session
 
 from app.analyzer.checks import (
+    RUFF_COMMAND,
     calculate_diff_metrics,
     calculate_python_complexity,
     calculate_quality_score,
     classify_test_run,
     detect_languages,
-    parse_ruff_output,
+    lint_run,
     parse_test_output,
 )
 from app.analyzer.deps import INSTALL_OK, DependencyError, manifest_for
-from app.analyzer.sandbox import run_container_command, run_dependency_install, shallow_clone_repo
+from app.analyzer.sandbox import (
+    is_allowed_clone_url,
+    run_container_command,
+    run_dependency_install,
+    shallow_clone_repo,
+)
 from app.analyzer.secrets import is_counted_secret, scan_directory_for_secrets
 from app.db.session import SessionLocal
 from app.models.analysis import AnalysisFinding, AnalysisJob
@@ -34,8 +40,6 @@ from app.worker.redis import (
 )
 
 logger = logging.getLogger(__name__)
-
-RUFF_COMMAND = ["ruff", "check", "--output-format=json", "."]
 
 # D-013: test runners execute only inside the Ephemeral Container (--network=none).
 # The workspace is read-only, so caches and npm's HOME go to the container's /tmp.
@@ -152,17 +156,20 @@ def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
 
         # 1. Shallow clone (download only; nothing from the repo runs on the host, D-002)
         temp_dir = tempfile.mkdtemp(prefix=f"web2lab_run_{job_id}_")
-        cloned = shallow_clone_repo(
+        allowed = is_allowed_clone_url(repo.clone_url)
+        cloned = allowed and shallow_clone_repo(
             clone_url=repo.clone_url,
             branch=job.branch,
             commit_sha=job.commit_sha,
             target_dir=temp_dir,
             timeout=30,
+            **({"pr_number": job.pr_number} if job.pr_number else {}),
         )
         if not cloned:
             job.status = "FAILED"
             job.error_message = (
                 f"Failed to clone branch '{job.branch}' at commit '{job.commit_sha[:7]}'"
+                if allowed else "Only https://github.com/ repositories can be analysed"
             )
             job.completed_at = datetime.now(timezone.utc)
             db.commit()
@@ -192,11 +199,13 @@ def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
         # 5. Lint inside the Ephemeral Container (D-002)
         test_metrics = {"passed": 0, "failed": 0, "total": 0}
         audit_metrics = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+        lint_status = "disabled" if not repo.enabled_lint else "not_applicable"
         if repo.enabled_lint and "python" in languages:
             logs = run_container_command(job, db, temp_dir, RUFF_COMMAND)
             if logs is None:
                 return _mark_cancelled(db, job)
-            all_findings.extend(parse_ruff_output(logs))
+            lint_status, lint_findings = lint_run(logs)
+            all_findings.extend(lint_findings)
 
         # 6. Dependencies, then tests inside the Ephemeral Container (D-012, D-013)
         test_states: List[str] = []
@@ -266,6 +275,9 @@ def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
         job.score = score
         metrics: Dict[str, Any] = {
             "lint_count": lint_count,
+            "lint_status": lint_status,
+            # No dependency audit runs yet (Q-010): never present its zeros as a result
+            "audit_status": "not_run",
             "secrets_count": secret_count,
             "secrets_in_tests_count": secrets_in_tests,
             "tests": test_metrics,
@@ -306,6 +318,7 @@ def run_analysis(payload: Dict[str, Any]) -> Dict[str, Any]:
             f"Findings: {len(all_findings)} (Secrets: {secret_count}, "
             f"in test files: {secrets_in_tests}, Lint: {lint_count})."
             + (" Tests could not run." if test_status == "could_not_run" else "")
+            + (" Lint could not run." if lint_status == "could_not_run" else "")
         )
         db.commit()
         invalidate_repo_badges(repo.full_name)  # C-006

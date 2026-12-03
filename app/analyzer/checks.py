@@ -9,6 +9,11 @@ from typing import Any, Dict, List, Set, Tuple
 logger = logging.getLogger(__name__)
 
 
+# --isolated: a repository's own configuration cannot switch rules off.
+# --no-cache: the workspace is mounted read-only, so ruff cannot write .ruff_cache.
+RUFF_COMMAND = ["ruff", "check", "--no-cache", "--isolated", "--output-format=json", "."]
+
+
 def detect_languages(repo_dir: str) -> Set[str]:
     """Detect programming languages present in the repository."""
     languages: Set[str] = set()
@@ -25,6 +30,8 @@ def detect_languages(repo_dir: str) -> Set[str]:
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ignored]
 
         for f in files:
+            if os.path.islink(os.path.join(root, f)):
+                continue  # could point at a file on the worker host
             for lang, ext_list in indicators.items():
                 if f in ext_list or any(f.endswith(ext) for ext in ext_list if ext.startswith(".")):
                     languages.add(lang)
@@ -42,7 +49,7 @@ def calculate_diff_metrics(repo_dir: str) -> Dict[str, int]:
 
     try:
         # Check diff against parent commit HEAD~1 or empty tree
-        cmd = ["git", "diff", "--shortstat", "HEAD~1", "HEAD"]
+        cmd = ["git", "diff", "--no-ext-diff", "--no-textconv", "--shortstat", "HEAD~1", "HEAD"]
         res = subprocess.run(cmd, cwd=repo_dir, capture_output=True, text=True, timeout=5)
         if res.returncode == 0 and res.stdout.strip():
             # Example output: "3 files changed, 45 insertions(+), 12 deletions(-)"
@@ -73,6 +80,8 @@ def calculate_python_complexity(repo_dir: str) -> Tuple[float, int, List[Dict[st
             if not file.endswith(".py"):
                 continue
             abs_path = os.path.join(root, file)
+            if os.path.islink(abs_path):
+                continue
             rel_path = os.path.relpath(abs_path, repo_dir).replace("\\", "/")
 
             try:
@@ -137,6 +146,25 @@ def parse_ruff_output(output_json: str) -> List[Dict[str, Any]]:
         logger.debug("Failed to parse ruff output: %s", exc)
 
     return findings
+
+
+def lint_run(output: str) -> Tuple[str, List[Dict[str, Any]]]:
+    """("ok", findings), or ("could_not_run", []) when ruff did not finish properly.
+
+    Ruff exits 0 (clean) or 1 (findings) and prints a JSON list. Anything else must
+    never be read as "no problems".
+    """
+    exit_code = getattr(output, "exit_code", None)
+    try:
+        report = json.loads(output)
+    except ValueError:
+        return "could_not_run", []
+    if not isinstance(report, list) or exit_code not in (None, 0, 1):
+        return "could_not_run", []
+    findings = parse_ruff_output(output)
+    for finding in findings:
+        finding["file_path"] = finding["file_path"].removeprefix("/workspace/")
+    return "ok", findings
 
 
 def parse_pip_audit_output(output_json: str) -> Tuple[Dict[str, int], List[Dict[str, Any]]]:

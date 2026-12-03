@@ -22,6 +22,10 @@ from app.worker.redis import get_redis_client
 
 router = APIRouter()
 
+# Binds the OAuth `state` to the browser that started the login (login CSRF)
+STATE_COOKIE = "web2lab_oauth_state"
+STATE_TTL_SECONDS = 600
+
 
 @router.get("/github/login", summary="Initiate GitHub OAuth login")
 def github_login(
@@ -31,7 +35,7 @@ def github_login(
     """Generate CSRF state and redirect user to GitHub OAuth login."""
     state = secrets.token_urlsafe(32)
     redis_client = get_redis_client()
-    redis_client.set(f"oauth_state:{state}", 1, ex=600)
+    redis_client.set(f"oauth_state:{state}", 1, ex=STATE_TTL_SECONDS)
 
     query = urlencode({
         "client_id": settings.GITHUB_CLIENT_ID,
@@ -40,11 +44,17 @@ def github_login(
         "state": state,
     })
     oauth_url = f"https://github.com/login/oauth/authorize?{query}"
-    return RedirectResponse(url=oauth_url, status_code=status.HTTP_302_FOUND)
+    redirect = RedirectResponse(url=oauth_url, status_code=status.HTTP_302_FOUND)
+    redirect.set_cookie(
+        STATE_COOKIE, state, max_age=STATE_TTL_SECONDS, httponly=True, samesite="lax",
+        secure=settings.APP_ENV not in ("development", "testing"), path="/",
+    )
+    return redirect
 
 
 @router.get("/github/callback", summary="GitHub OAuth callback (C-002)")
 def github_callback(
+    request: Request,
     code: str = Query(..., description="Authorization code from GitHub"),
     state: str = Query(..., description="CSRF state token"),
     db: Session = Depends(get_db),
@@ -53,7 +63,9 @@ def github_callback(
     """Exchange code for GitHub access token and create/update User session (C-002)."""
     redis_client = get_redis_client()
     state_key = f"oauth_state:{state}"
-    if not redis_client.get(state_key):
+    browser_state = request.cookies.get(STATE_COOKIE, "")
+    same_browser = secrets.compare_digest(browser_state.encode(), state.encode())
+    if not same_browser or not redis_client.get(state_key):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired OAuth state parameter",
@@ -120,6 +132,7 @@ def github_callback(
     # Set cookie on redirect response
     redirect = RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
     set_session_cookie(redirect, session_token)
+    redirect.delete_cookie(STATE_COOKIE, path="/")
     return redirect
 
 
