@@ -34,6 +34,7 @@ GitHub ──webhook (HMAC)──> FastAPI web app ──> PostgreSQL
 | Data model and migrations | `app/models/`, `alembic/` |
 | Decisions, patterns, open questions | `docs/agents/` |
 | Comparison with other tools | `docs/RESEARCH.md` |
+| User discovery: assumptions and interview guide | `docs/INTERVIU.md` |
 
 ## How it works
 
