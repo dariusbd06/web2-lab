@@ -1,10 +1,12 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
 
 from app.api.health import router as health_router
 from app.api.router import api_router
 from app.auth.router import router as auth_router
 from app.config import get_settings
+from app.security import SECURITY_HEADERS, SecurityHeadersMiddleware
 from app.web.admin import router as admin_pages
 from app.web.classes import router as class_pages
 from app.web.dashboard import router as dashboard_pages
@@ -33,6 +35,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Added last, so it wraps every other middleware (CORS preflights included)
+app.add_middleware(SecurityHeadersMiddleware)
+
+
+@app.exception_handler(Exception)
+def unhandled_error(request: Request, exc: Exception) -> PlainTextResponse:
+    # Starlette sends this response outside the middleware stack; the error is still logged
+    return PlainTextResponse("Internal Server Error", status_code=500, headers=SECURITY_HEADERS)
+
 
 # Root-level health check
 app.include_router(health_router, tags=["Health"])

@@ -32,6 +32,7 @@
         <img src="/api/badges/{{ p.repo.full_name }}/tests.svg" alt="tests badge" height="20">
         <img src="/api/badges/{{ p.repo.full_name }}/last-scan.svg" alt="last scan badge" height="20">
       </div>
+      {% with full_name = p.repo.full_name %}{% include "partials/badge_copy.html" %}{% endwith %}
       {% if p.languages %}<p class="text-sm text-muted">{{ p.languages | join(", ") }}</p>{% endif %}
     </li>
     {% endfor %}

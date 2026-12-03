@@ -123,4 +123,4 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
 1. **Host vs Sandbox Boundary:** Niciun cod din repository-urile utilizatorilor nu se execută direct pe mașina gazdă (D-002).
 2. **Network Boundary:** Containerele care văd codul rulează fără rețea. Doar containerul de instalare are rețea și nu montează codul (D-012).
 3. **Secret Storage Boundary:** Secretele găsite sunt reduse la un hash parțial SHA-256 (`[:8]`) și metadata (fișier, linie); conținutul secretului nu este persistat niciodată (D-004).
-4. **Tenant Boundary:** Accesul profesorilor este restricționat la clasele asignate; dezvoltatorii își văd doar repo-urile proprii; portofoliile publice expun doar scoruri și metrici agregate, fără detalii interne sensibile.
+4. **Tenant Boundary:** Accesul profesorilor este restricționat la clasele asignate (rapoartele studenților doar în citire, D-016); dezvoltatorii își văd doar repo-urile proprii; portofoliile publice expun doar scoruri și metrici agregate, fără detalii interne sensibile.

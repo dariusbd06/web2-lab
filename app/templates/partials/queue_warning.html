@@ -1,0 +1,4 @@
+{% if job and job.status == "QUEUED" %}
+{% set delay = queue_warning_delay(job) %}
+<p data-queue-warning="{{ delay }}" role="status" class="rounded-card border border-warning p-4 text-sm" {{ 'hidden' if delay }}>⏳ Waiting for an available analysis worker…</p>
+{% endif %}

@@ -5,7 +5,7 @@
 {% call card() %}
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div class="min-w-0">
-      <p class="text-sm text-muted"><a class="hover:text-accent" href="/dashboard">Dashboard</a> /</p>
+      <p class="text-sm text-muted"><a class="hover:text-accent" href="{{ '/classes' if read_only else '/dashboard' }}">{{ "Classes" if read_only else "Dashboard" }}</a> /</p>
       <h1 class="text-3xl font-bold leading-tight break-all">{{ repo.full_name }}</h1>
     </div>
     <div class="flex items-center gap-2">
@@ -13,6 +13,10 @@
       <img src="/api/badges/{{ repo.full_name }}/tests.svg" alt="tests badge" height="20">
     </div>
   </div>
+  {% if read_only %}
+  <p class="rounded-card border border-subtle p-4 text-sm" role="note">Read-only: you are viewing a student's report. Only the owner can change or disconnect this repository.</p>
+  {% endif %}
+  {% with full_name = repo.full_name %}{% include "partials/badge_copy.html" %}{% endwith %}
 {% endcall %}
 
 {% call card("Trends") %}
@@ -25,6 +29,7 @@
 
 {% set analysing = jobs | selectattr("status", "in", ["QUEUED", "RUNNING"]) | list %}
 {% call card("Commit history") %}
+  {% with job = jobs[0] if jobs else none %}{% include "partials/queue_warning.html" %}{% endwith %}
   {% if analysing %}
   <p class="text-sm text-muted" role="status" data-auto-refresh="5">Analysis in progress. This page refreshes every 5 seconds.</p>
   {% endif %}

@@ -79,6 +79,12 @@
       <img src="/api/badges/ana-dev/quality-dashboard/tests.svg" alt="tests badge" height="20">
     </div>
   </div>
+  
+  
+<div class="space-y-2 min-w-0">
+  <button type="button" data-badge-copy="![Quality](http://testserver/api/badges/ana-dev/quality-dashboard/quality.svg)" class="rounded-card border border-subtle px-3 py-1 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label="Copy README Badge for ana-dev/quality-dashboard">Copy README Badge</button>
+  <code class="block font-mono text-xs text-muted break-all">![Quality](http://testserver/api/badges/ana-dev/quality-dashboard/quality.svg)</code>
+</div>
 
 </section>
 
@@ -94,6 +100,7 @@
 
 <section class="bg-surface rounded-card shadow-subtle border border-subtle p-6 space-y-4">
   <h2 class="text-2xl font-semibold leading-tight">Commit history</h2>
+  
   
   
   <p class="text-sm text-muted" role="status" data-auto-refresh="5">Analysis in progress. This page refreshes every 5 seconds.</p>
@@ -250,6 +257,25 @@
 
     </main>
   </div>
+  <script>
+    // Queue warning: shown by the server after 20s, or here once the rest of the wait passes
+    document.querySelectorAll("[data-queue-warning]").forEach((note) => {
+      setTimeout(() => { note.hidden = false; }, Number(note.dataset.queueWarning) * 1000);
+    });
+    document.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-badge-copy]");
+      if (!button) return;
+      try {
+        await navigator.clipboard.writeText(button.dataset.badgeCopy);
+        button.textContent = "Copied! ✓";
+      } catch (error) {
+        // No clipboard access: select the snippet shown under the button
+        window.getSelection().selectAllChildren(button.nextElementSibling);
+        button.textContent = "Press Ctrl+C";
+      }
+      setTimeout(() => { button.textContent = "Copy README Badge"; }, 2000);
+    });
+  </script>
   
 <script>
   const refresh = document.querySelector("[data-auto-refresh]");
@@ -259,7 +285,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   (function () {
-    const timeline = [{"avg_complexity": 6.5, "branch": "main", "commit_sha": "01aaaaa", "completed_at": "2026-11-28T15:44:13.022525", "findings_count": 0, "full_sha": "01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 1, "score": 62.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 4, "tests_total": 4}, {"avg_complexity": 6.1, "branch": "main", "commit_sha": "11aaaaa", "completed_at": "2026-11-29T15:44:13.022525", "findings_count": 0, "full_sha": "11aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 2, "score": 70.5, "secrets_count": 0, "tests_failed": 0, "tests_passed": 5, "tests_total": 5}, {"avg_complexity": 5.7, "branch": "main", "commit_sha": "21aaaaa", "completed_at": "2026-11-30T15:44:13.022525", "findings_count": 0, "full_sha": "21aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 3, "score": 68.0, "secrets_count": 0, "tests_failed": 1, "tests_passed": 5, "tests_total": 6}, {"avg_complexity": 5.3, "branch": "main", "commit_sha": "31aaaaa", "completed_at": "2026-12-01T15:44:13.022525", "findings_count": 0, "full_sha": "31aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 4, "score": 81.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 7, "tests_total": 7}, {"avg_complexity": 4.9, "branch": "main", "commit_sha": "41aaaaa", "completed_at": "2026-12-02T15:44:13.022525", "findings_count": 4, "full_sha": "41aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 5, "score": 88.5, "secrets_count": 1, "tests_failed": 0, "tests_passed": 8, "tests_total": 8}];
+    const timeline = [{"avg_complexity": 6.5, "branch": "main", "commit_sha": "01aaaaa", "completed_at": "2026-11-28T16:00:01.443839", "findings_count": 0, "full_sha": "01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 1, "score": 62.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 4, "tests_total": 4}, {"avg_complexity": 6.1, "branch": "main", "commit_sha": "11aaaaa", "completed_at": "2026-11-29T16:00:01.443839", "findings_count": 0, "full_sha": "11aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 2, "score": 70.5, "secrets_count": 0, "tests_failed": 0, "tests_passed": 5, "tests_total": 5}, {"avg_complexity": 5.7, "branch": "main", "commit_sha": "21aaaaa", "completed_at": "2026-11-30T16:00:01.443839", "findings_count": 0, "full_sha": "21aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 3, "score": 68.0, "secrets_count": 0, "tests_failed": 1, "tests_passed": 5, "tests_total": 6}, {"avg_complexity": 5.3, "branch": "main", "commit_sha": "31aaaaa", "completed_at": "2026-12-01T16:00:01.443839", "findings_count": 0, "full_sha": "31aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 4, "score": 81.0, "secrets_count": 0, "tests_failed": 0, "tests_passed": 7, "tests_total": 7}, {"avg_complexity": 4.9, "branch": "main", "commit_sha": "41aaaaa", "completed_at": "2026-12-02T16:00:01.443839", "findings_count": 4, "full_sha": "41aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "job_id": 5, "score": 88.5, "secrets_count": 1, "tests_failed": 0, "tests_passed": 8, "tests_total": 8}];
     const css = getComputedStyle(document.documentElement);
     const v = (name) => css.getPropertyValue(name).trim();
     new Chart(document.getElementById("trend-chart"), {

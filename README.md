@@ -56,6 +56,9 @@ GitHub ──webhook (HMAC)──> FastAPI web app ──> PostgreSQL
 - On the worker host, repository files are only read, never executed, and symbolic links are
   never followed. Only `https://github.com/` repositories are fetched.
 - Secrets found in code are stored as type, file, line and 8 hash characters, never the value.
+- Every response carries `nosniff`, `X-Frame-Options: DENY`, a strict referrer policy and a
+  permissions policy that disables camera, microphone and geolocation.
+- A professor can read, never change, the reports of students in their own classes.
 - Webhooks need the repository's secret; the OAuth `state` is bound to the browser; session
   cookies are HttpOnly and SameSite=Lax.
 

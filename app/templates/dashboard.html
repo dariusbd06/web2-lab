@@ -69,6 +69,7 @@
       {% endif %}
     </div>
   </div>
+  {% include "partials/queue_warning.html" %}
   <div class="flex flex-wrap gap-2" aria-label="Checks for {{ repo.full_name }}">
     {% for field, label in toggles.items() %}{% include "partials/toggle.html" %}{% endfor %}
   </div>

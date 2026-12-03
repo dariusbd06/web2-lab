@@ -1,3 +1,5 @@
+import math
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -7,11 +9,23 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
 from app.db.session import get_db
+from app.models.analysis import AnalysisJob
 from app.models.user import User
+from app.services.activity import as_utc
 
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
 
 LOGIN_URL = "/auth/github/login"
+QUEUE_WARNING_SECONDS = 20
+
+
+def queue_warning_delay(job: AnalysisJob) -> int:
+    """Seconds until a queued job counts as waiting too long; 0 once it does."""
+    waited = (datetime.now(timezone.utc) - as_utc(job.queued_at)).total_seconds()
+    return max(0, math.ceil(QUEUE_WARNING_SECONDS - waited))
+
+
+templates.env.globals["queue_warning_delay"] = queue_warning_delay
 
 
 def page_user(request: Request, db: Session = Depends(get_db)) -> User:

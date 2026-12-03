@@ -104,6 +104,11 @@
         <img src="/api/badges/ana-dev/a-very-long-repository-name-for-the-wrapping-check/tests.svg" alt="tests badge" height="20">
         <img src="/api/badges/ana-dev/a-very-long-repository-name-for-the-wrapping-check/last-scan.svg" alt="last scan badge" height="20">
       </div>
+      
+<div class="space-y-2 min-w-0">
+  <button type="button" data-badge-copy="![Quality](http://testserver/api/badges/ana-dev/a-very-long-repository-name-for-the-wrapping-check/quality.svg)" class="rounded-card border border-subtle px-3 py-1 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label="Copy README Badge for ana-dev/a-very-long-repository-name-for-the-wrapping-check">Copy README Badge</button>
+  <code class="block font-mono text-xs text-muted break-all">![Quality](http://testserver/api/badges/ana-dev/a-very-long-repository-name-for-the-wrapping-check/quality.svg)</code>
+</div>
       <p class="text-sm text-muted">python, javascript</p>
     </li>
     
@@ -114,6 +119,11 @@
         <img src="/api/badges/ana-dev/quality-dashboard/tests.svg" alt="tests badge" height="20">
         <img src="/api/badges/ana-dev/quality-dashboard/last-scan.svg" alt="last scan badge" height="20">
       </div>
+      
+<div class="space-y-2 min-w-0">
+  <button type="button" data-badge-copy="![Quality](http://testserver/api/badges/ana-dev/quality-dashboard/quality.svg)" class="rounded-card border border-subtle px-3 py-1 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label="Copy README Badge for ana-dev/quality-dashboard">Copy README Badge</button>
+  <code class="block font-mono text-xs text-muted break-all">![Quality](http://testserver/api/badges/ana-dev/quality-dashboard/quality.svg)</code>
+</div>
       <p class="text-sm text-muted">python, javascript</p>
     </li>
     
@@ -125,6 +135,11 @@
         <img src="/api/badges/ana-dev/waiting-for-first-push/last-scan.svg" alt="last scan badge" height="20">
       </div>
       
+<div class="space-y-2 min-w-0">
+  <button type="button" data-badge-copy="![Quality](http://testserver/api/badges/ana-dev/waiting-for-first-push/quality.svg)" class="rounded-card border border-subtle px-3 py-1 text-sm font-semibold transition-colors duration-fast hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label="Copy README Badge for ana-dev/waiting-for-first-push">Copy README Badge</button>
+  <code class="block font-mono text-xs text-muted break-all">![Quality](http://testserver/api/badges/ana-dev/waiting-for-first-push/quality.svg)</code>
+</div>
+      
     </li>
     
   </ul>
@@ -134,6 +149,25 @@
 
     </main>
   </div>
+  <script>
+    // Queue warning: shown by the server after 20s, or here once the rest of the wait passes
+    document.querySelectorAll("[data-queue-warning]").forEach((note) => {
+      setTimeout(() => { note.hidden = false; }, Number(note.dataset.queueWarning) * 1000);
+    });
+    document.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-badge-copy]");
+      if (!button) return;
+      try {
+        await navigator.clipboard.writeText(button.dataset.badgeCopy);
+        button.textContent = "Copied! ✓";
+      } catch (error) {
+        // No clipboard access: select the snippet shown under the button
+        window.getSelection().selectAllChildren(button.nextElementSibling);
+        button.textContent = "Press Ctrl+C";
+      }
+      setTimeout(() => { button.textContent = "Copy README Badge"; }, 2000);
+    });
+  </script>
   
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>

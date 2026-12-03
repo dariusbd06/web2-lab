@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.db.session import get_db
 from app.models.analysis import AnalysisJob
+from app.models.class_group import ClassGroup, ClassStudent
 from app.models.repository import Repository
 from app.models.user import User
 from app.services.analysis_queue import queue_analysis
@@ -47,6 +48,22 @@ def owned_repo(db: Session, repo_id: int, user: User) -> Repository:
     if repo.owner_id != user.id and user.role != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied")
     return repo
+
+
+def viewable_repo(db: Session, repo_id: int, user: User) -> Repository:
+    """A repository `user` may read: their own, any for an admin, or (D-016) a connected
+    repository of a student in a class they teach. Changing it still needs `owned_repo`."""
+    repo = db.get(Repository, repo_id)
+    if repo is not None and user.role == "profesor" and repo.owner_id != user.id and repo.is_active:
+        teaches_owner = (
+            db.query(ClassStudent.id)
+            .join(ClassGroup, ClassStudent.class_id == ClassGroup.id)
+            .filter(ClassGroup.teacher_id == user.id, ClassStudent.user_id == repo.owner_id)
+            .first()
+        )
+        if teaches_owner:
+            return repo
+    return owned_repo(db, repo_id, user)
 
 
 def latest_job(db: Session, repo_id: int, completed: bool = False) -> AnalysisJob | None:
@@ -192,9 +209,13 @@ def toggle_portfolio_visibility(
 
 @router.get("/dashboard/repos/{repo_id}", response_class=HTMLResponse)
 def repo_detail(
-    request: Request, repo_id: int, user: User = Depends(page_user), db: Session = Depends(get_db)
+    request: Request,
+    repo_id: int,
+    user: User = Depends(page_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> Response:
-    repo = owned_repo(db, repo_id, user)
+    repo = viewable_repo(db, repo_id, user)
     jobs = (
         db.query(AnalysisJob)
         .filter(AnalysisJob.repository_id == repo.id)
@@ -205,7 +226,9 @@ def repo_detail(
     timeline = get_repo_trend_timeline(db, repo.id, limit=50)
     return templates.TemplateResponse(
         request, "repo_detail.html",
-        {"user": user, "repo": repo, "jobs": jobs, "timeline": timeline},
+        {"user": user, "repo": repo, "jobs": jobs, "timeline": timeline,
+         "read_only": repo.owner_id != user.id and user.role != "admin",
+         "badge_base": settings.external_url or str(request.base_url).rstrip("/")},
     )
 
 
@@ -233,7 +256,7 @@ def job_detail(
     job = db.get(AnalysisJob, job_id)
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
-    repo = owned_repo(db, job.repository_id, user)
+    repo = viewable_repo(db, job.repository_id, user)
     findings = sorted(job.findings, key=lambda f: (f.category, f.file_path, f.line_number or 0))
     return templates.TemplateResponse(
         request, "job_detail.html", {"user": user, "repo": repo, "job": job, "findings": findings}

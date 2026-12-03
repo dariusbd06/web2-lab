@@ -91,7 +91,7 @@
           <td class="py-2 pr-4 font-mono">ddddddd <span class="text-muted break-all">feature/charts</span></td>
           <td class="py-2 pr-4">
 <span class="inline-flex items-center rounded-pill border border-accent text-accent px-2 py-1 text-xs font-semibold">RUNNING</span></td>
-          <td class="py-2 text-muted">2026-12-03 15:43:33</td>
+          <td class="py-2 text-muted">2026-12-03 15:59:21</td>
         </tr>
       
         <tr data-job-id="13" data-stuck="true" class="border-b border-subtle bg-danger/5">
@@ -100,7 +100,7 @@
           <td class="py-2 pr-4 font-mono">eeeeeee <span class="text-muted break-all">main</span></td>
           <td class="py-2 pr-4">
 <span class="inline-flex items-center rounded-pill border border-accent text-accent px-2 py-1 text-xs font-semibold">RUNNING</span></td>
-          <td class="py-2 text-muted">2026-12-03 12:44:13</td>
+          <td class="py-2 text-muted">2026-12-03 13:00:01</td>
         </tr>
       
         <tr data-job-id="14" data-stuck="false" class="border-b border-subtle ">
@@ -189,6 +189,25 @@
 
     </main>
   </div>
+  <script>
+    // Queue warning: shown by the server after 20s, or here once the rest of the wait passes
+    document.querySelectorAll("[data-queue-warning]").forEach((note) => {
+      setTimeout(() => { note.hidden = false; }, Number(note.dataset.queueWarning) * 1000);
+    });
+    document.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-badge-copy]");
+      if (!button) return;
+      try {
+        await navigator.clipboard.writeText(button.dataset.badgeCopy);
+        button.textContent = "Copied! ✓";
+      } catch (error) {
+        // No clipboard access: select the snippet shown under the button
+        window.getSelection().selectAllChildren(button.nextElementSibling);
+        button.textContent = "Press Ctrl+C";
+      }
+      setTimeout(() => { button.textContent = "Copy README Badge"; }, 2000);
+    });
+  </script>
   
 <script>
   // htmx 1.x does not swap 4xx responses; show the 400 warning from the role form

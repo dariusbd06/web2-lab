@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
+from app.config import Settings, get_settings
 from app.db.session import get_db
 from app.models.analysis import AnalysisJob
 from app.models.repository import Repository
@@ -19,6 +20,7 @@ def portfolio(
     username: str,
     user: User | None = Depends(optional_user),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> Response:
     owner = db.query(User).filter(User.username == username).first()
     if owner is None or not owner.portfolio_public:
@@ -50,6 +52,7 @@ def portfolio(
     activity = weekly_commit_counts(db, [r.id for r in repos], weeks=12)
     return templates.TemplateResponse(
         request, "portfolio.html",
-        {"user": user, "owner": owner, "projects": projects, "stack": sorted(stack),
+        {"badge_base": settings.external_url or str(request.base_url).rstrip("/"),
+         "user": user, "owner": owner, "projects": projects, "stack": sorted(stack),
          "activity": activity, "total_commits": sum(w["commits"] for w in activity)},
     )

@@ -44,6 +44,7 @@ def compute_repo_risk(
     share = in_window / len(times) if times else 0.0
 
     risk: Dict[str, Any] = {
+        "repository_id": repo.id,
         "full_name": repo.full_name,
         "latest_score": job.score if job else None,
         "latest_job_id": job.id if job else None,

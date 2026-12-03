@@ -8,6 +8,7 @@
     <h1 class="text-3xl font-bold leading-tight font-mono">{{ job.commit_sha[:7] }}</h1>
     {{ status_pill(job.status) }} {{ score_pill(job.score) if job.status == "COMPLETED" else "" }}
   </div>
+  {% include "partials/queue_warning.html" %}
   {% if job.summary %}<p class="text-muted">{{ job.summary }}</p>{% endif %}
   {% if job.metrics and job.metrics.get("lint_status") == "could_not_run" %}
   <p class="rounded-card border border-warning p-4" role="status">⚠ <strong>Lint could not run.</strong> The score does not include lint; this is not the same as having no issues.</p>

@@ -18,6 +18,7 @@
 - D-013 · Tests run offline; "tests could not run" is distinct from "no tests"
 - D-014 · Professor risk signals: counted secret, zero tests, 48h commit concentration, tests could not run
 - D-015 · Lint uses Ruff's classic rule set
+- D-016 · Teachers read their students' analysis reports, read-only
 
 ---
 
@@ -126,4 +127,13 @@
 - **Evidence:** Cererea utilizatorului (2026-12-03); `app/analyzer/checks.py::RUFF_COMMAND`.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-03
+
+## D-016 · Teachers read their students' analysis reports, read-only
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** Un profesor poate citi istoricul și constatările repository-urilor conectate ale studenților din clasele pe care le predă. Nu poate comuta setări, reporni analize sau deconecta acele repository-uri. Adminul citește orice raport (și își păstrează drepturile din D-005). Celelalte conturi primesc 403.
+- **Why:** Profesorul trebuie să poată verifica ce a declanșat un Semnal de Risc.
+- **Rejected:** Acces la orice repository pentru orice profesor; drepturi de modificare pentru profesor.
+- **Evidence:** Cererea utilizatorului (2026-12-03); `app/web/dashboard.py::viewable_repo`.
+- **Source:** user · confidence high
 

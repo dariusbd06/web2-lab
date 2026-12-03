@@ -19,7 +19,10 @@ entry written in the main file moves there too. Entries in topic files stay put.
 --fix does the moving; a check reports an entry in the wrong file.
 STATE.md (team addon): at most 150 lines, each table row at most 220 characters.
 """
-import argparse, os, re, sys
+import argparse
+import os
+import re
+import sys
 
 ROOT = os.getcwd()
 AG = os.path.join(ROOT, "docs", "agents")
@@ -129,7 +132,7 @@ def move_entries(prefix):
             blocks.append("\n".join(lines[start:end]).rstrip("\n"))
             drop.update(range(start, end))
         if blocks:
-            kept = [l for n, l in enumerate(lines) if n not in drop]
+            kept = [text for n, text in enumerate(lines) if n not in drop]
             open(path, "w", encoding="utf-8").write("\n".join(kept).rstrip("\n") + "\n")
             print(f"moved {', '.join(e['id'] for e in es)} out of {rel(path)}")
         return blocks
@@ -315,9 +318,11 @@ def main():
     ap.add_argument("--next", choices=list(KINDS))
     a = ap.parse_args()
     if not os.path.isdir(AG):
-        print("no docs/agents here — run from the repo root"); return 1
+        print("no docs/agents here — run from the repo root")
+        return 1
     if a.next:
-        print(next_id(a.next)); return 0
+        print(next_id(a.next))
+        return 0
     errors, warns = lint(a.fix)
     if a.fix:
         errors, warns = lint(False)
