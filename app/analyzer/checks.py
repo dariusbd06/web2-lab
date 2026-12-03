@@ -11,7 +11,11 @@ logger = logging.getLogger(__name__)
 
 # --isolated: a repository's own configuration cannot switch rules off.
 # --no-cache: the workspace is mounted read-only, so ruff cannot write .ruff_cache.
-RUFF_COMMAND = ["ruff", "check", "--no-cache", "--isolated", "--output-format=json", "."]
+# --select: likely mistakes only (D-015); the defaults of newer Ruff versions are mostly style.
+RUFF_COMMAND = [
+    "ruff", "check", "--no-cache", "--isolated", "--select", "E4,E7,E9,F",
+    "--output-format=json", ".",
+]
 
 
 def detect_languages(repo_dir: str) -> Set[str]:

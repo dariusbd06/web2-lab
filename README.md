@@ -9,7 +9,7 @@ about a minute).
 ## Features
 
 - Sign in with GitHub; connect a repository from the dashboard (the webhook is added for you).
-- On every push or pull request: lint (Python, Ruff), tests (pytest, npm test, PHPUnit),
+- On every push or pull request: lint (Python, Ruff rules `E4,E7,E9,F`), tests (pytest, npm test, PHPUnit),
   cyclomatic complexity (Python) and secret detection, combined into a score from 0 to 100.
 - History and trends per repository, an automatic pull request comment, cached SVG badges.
 - Public portfolio at `/u/{username}`; each repository can be hidden.

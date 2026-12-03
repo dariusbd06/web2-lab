@@ -111,7 +111,7 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
 - **Frontend Assets:** Tailwind CSS și Chart.js livrate prin CDN; HTMX livrat prin CDN/local static.
 
 ## Reguli de implementare (audit 2026-12-03)
-- Ruff rulează cu `--no-cache --isolated`; o rulare neterminată este `metrics.lint_status = "could_not_run"`. Auditul dependențelor are `audit_status = "not_run"` (Q-010).
+- Ruff rulează cu `--no-cache --isolated --select E4,E7,E9,F` (D-015); o rulare neterminată este `metrics.lint_status = "could_not_run"`. Auditul dependențelor are `audit_status = "not_run"` (Q-010).
 - Worker-ul preia exact SHA-ul cerut (sau `refs/pull/<N>/head`), cu `--depth 2`, doar de la `https://github.com/`; scanările nu urmează linkuri simbolice.
 - Webhook-urile cer secretul repository-ului; secretul global verifică doar un `ping` fără repository. State-ul OAuth e legat de browser printr-un cookie HttpOnly.
 - `/` servește pagina de start browserelor (JSON pentru alți clienți); `ADMIN_GITHUB_LOGINS` acordă rolul `admin` la login.

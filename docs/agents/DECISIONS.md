@@ -17,6 +17,7 @@
 - D-012 · Execution isolation: offline analysis containers and a prebuilt-only dependency install container
 - D-013 · Tests run offline; "tests could not run" is distinct from "no tests"
 - D-014 · Professor risk signals: counted secret, zero tests, 48h commit concentration, tests could not run
+- D-015 · Lint uses Ruff's classic rule set
 
 ---
 
@@ -115,3 +116,14 @@
 - **Evidence:** Cererea utilizatorului (2026-12-03); `app/services/risk.py`.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-03
+
+## D-015 · Lint uses Ruff's classic rule set
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** Lint-ul rulează `ruff check --no-cache --isolated --select E4,E7,E9,F` în Containerul Efemer. Configurația Ruff din repository este ignorată. O rulare care nu se termină corect este „lint could not run”, nu zero probleme.
+- **Why:** Setul implicit al Ruff 0.17 este în mare parte de stil și aplica penalizarea maximă de 25 de puncte aproape oricărui proiect.
+- **Rejected:** Setul implicit al versiunii de Ruff din imagine; configurația proprie a repository-ului.
+- **Evidence:** Cererea utilizatorului (2026-12-03); `app/analyzer/checks.py::RUFF_COMMAND`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-03
+
