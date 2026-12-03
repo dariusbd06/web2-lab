@@ -144,7 +144,8 @@ def test_queue_warning_after_twenty_seconds(
     job.queued_at = datetime.now(timezone.utc) - timedelta(seconds=age)
     db_session.commit()
     _login(client, school["student"])
-    for path in ("/dashboard", f"/dashboard/repos/{job.repository_id}", f"/dashboard/jobs/{job.id}"):
+    repo_page = f"/dashboard/repos/{job.repository_id}"
+    for path in ("/dashboard", repo_page, f"/dashboard/jobs/{job.id}"):
         page = client.get(path).text
         assert ('data-queue-warning="0"' in page) is visible, path
         assert ('data-queue-warning="1' in page) is scheduled, path  # 18s left
