@@ -17,7 +17,8 @@ target_metadata = Base.metadata
 
 # Inject database URL from application settings
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+# "%" is interpolation syntax for configparser; URL-encoded passwords contain it
+config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:

@@ -111,6 +111,29 @@ def shallow_clone_repo(
         return False
 
 
+def docker_problem() -> Optional[str]:
+    """Why analyses cannot run on this machine, or None when Docker is ready."""
+    image = get_settings().DOCKER_RUNNER_IMAGE
+    try:
+        import docker  # type: ignore[import-untyped]
+
+        client = docker.from_env()  # type: ignore[attr-defined]
+        client.ping()
+    except Exception as exc:
+        return (
+            f"Docker daemon is unavailable ({exc}). Analyses run only in Docker containers "
+            "(D-012): start Docker, or run the worker on a machine that has it."
+        )
+    try:
+        client.images.get(image)
+    except Exception as exc:
+        return (
+            f"Runner image '{image}' is not available ({exc}). Build it with: "
+            f"docker build -t {image} docker/runner"
+        )
+    return None
+
+
 def run_container_command(
     job: AnalysisJob,
     db: Session,

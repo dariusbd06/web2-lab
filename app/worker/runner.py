@@ -5,6 +5,7 @@ import sys
 import redis
 from rq import Worker
 
+from app.analyzer.sandbox import docker_problem
 from app.config import get_settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -14,6 +15,12 @@ LISTEN_QUEUES = ["analysis"]
 
 
 def main() -> None:
+    # Checked before listening: a worker that cannot analyse must not take jobs and fail them
+    problem = docker_problem()
+    if problem:
+        logger.error("Worker not started, no jobs were taken from the queue. %s", problem)
+        raise SystemExit(1)
+
     # RQ stores pickled job data, so its connection must not decode responses
     redis_conn = redis.from_url(get_settings().REDIS_URL)
     redis_conn.ping()

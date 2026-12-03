@@ -21,6 +21,7 @@
 - Q-010 · When and how should the dependency Audit run?
 - Q-011 · How do a repository's dependencies get into the Ephemeral Container for tests? · _answered_
 - Q-012 · Should PHP (Composer) and pyproject-only dependencies be installed for tests?
+- Q-013 · Where does the analysis worker run when the web app is on Render?
 
 ---
 
@@ -121,4 +122,10 @@
 - **Blocks:** test results for PHP repositories with packages, and Python repositories without requirements.txt
 - **Who answers:** user
 - **Context:** D-012 installs only from `requirements.txt` and `package.json`. Installing a project from `pyproject.toml` builds it, which runs repository code. Composer was not part of the Q-011 answer.
+
+## Q-013 · Where does the analysis worker run when the web app is on Render?
+- **Status:** open
+- **Blocks:** analyses on the deployed app (jobs stay QUEUED until a worker takes them)
+- **Who answers:** user
+- **Context:** `render.yaml` deploys the web app, PostgreSQL and Key Value on the free tier. Render lists no free background worker, and a service gets no Docker daemon, which D-012 requires. Free Postgres expires 30 days after creation; free Key Value is not persisted; free web services sleep after 15 idle minutes (render.com/docs/free, read 2026-12-03).
 

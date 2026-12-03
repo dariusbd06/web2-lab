@@ -114,3 +114,4 @@
 - **Rejected:** Fără semnal pentru teste care nu au putut rula (D-011).
 - **Evidence:** Cererea utilizatorului (2026-12-03); `app/services/risk.py`.
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-03

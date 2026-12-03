@@ -1,0 +1,56 @@
+# Render Blueprint for web2-lab (free tier).
+#
+# This deploys the web app only. Render has no free background workers and gives a
+# service no Docker daemon, so analyses need `python3 -m app.worker.runner` on a
+# machine with Docker (docs/agents/OPEN-QUESTIONS.md, Q-013).
+#
+# Public URLs come from RENDER_EXTERNAL_URL, which Render sets. Add APP_URL for a
+# custom domain, or GITHUB_REDIRECT_URI if the OAuth callback differs from
+# <public url>/auth/github/callback.
+services:
+  - type: web
+    name: web2-lab
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m app.serve
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.11"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: WEBHOOK_SECRET_GLOBAL
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: web2-lab-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: web2-lab-kv
+          property: connectionString
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+
+  - type: keyvalue
+    name: web2-lab-kv
+    plan: free
+    # Internal connections only; add your IP here to run a worker elsewhere
+    ipAllowList: []
+    # The job queue must never be evicted
+    maxmemoryPolicy: noeviction
+
+databases:
+  - name: web2-lab-db
+    plan: free
+    databaseName: web2lab
+    user: web2lab
+    ipAllowList: []

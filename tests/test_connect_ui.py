@@ -233,6 +233,7 @@ def test_worker_runs_with_scheduler(monkeypatch: pytest.MonkeyPatch) -> None:
         def ping(self) -> bool:
             return True
 
+    monkeypatch.setattr(runner, "docker_problem", lambda: None)  # no daemon needed here
     monkeypatch.setattr(runner, "Worker", FakeWorker)
     monkeypatch.setattr(runner.redis, "from_url", lambda url: FakeRedis())
     runner.main()

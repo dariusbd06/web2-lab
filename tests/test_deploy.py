@@ -4,12 +4,12 @@ from pathlib import Path
 from typing import Any, Dict, List
 from urllib.parse import parse_qs, urlparse
 
-import docker
 import docker.errors
 import pytest
 import yaml
 from fastapi.testclient import TestClient
 
+import docker
 from app import serve
 from app.config import Settings, get_settings
 from app.main import app

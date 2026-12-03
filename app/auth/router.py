@@ -1,6 +1,7 @@
 import json
 import secrets
 from typing import Any, Dict, Optional
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -32,14 +33,13 @@ def github_login(
     redis_client = get_redis_client()
     redis_client.set(f"oauth_state:{state}", 1, ex=600)
 
-    cb_url = redirect_uri or f"http://{settings.APP_HOST}:{settings.APP_PORT}/auth/github/callback"
-    oauth_url = (
-        f"https://github.com/login/oauth/authorize?"
-        f"client_id={settings.GITHUB_CLIENT_ID}&"
-        f"redirect_uri={cb_url}&"
-        f"scope=read:user,user:email,repo,write:repo_hook&"
-        f"state={state}"
-    )
+    query = urlencode({
+        "client_id": settings.GITHUB_CLIENT_ID,
+        "redirect_uri": redirect_uri or settings.oauth_callback_url,
+        "scope": "read:user,user:email,repo,write:repo_hook",
+        "state": state,
+    })
+    oauth_url = f"https://github.com/login/oauth/authorize?{query}"
     return RedirectResponse(url=oauth_url, status_code=status.HTTP_302_FOUND)
 
 

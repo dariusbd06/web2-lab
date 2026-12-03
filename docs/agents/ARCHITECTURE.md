@@ -92,6 +92,7 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
 ## Configuration
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
+| `GITHUB_REDIRECT_URI`, `RENDER_EXTERNAL_URL`, `PORT` | Environment | OAuth, URL-uri publice, `app/serve.py` | Pe Render: `render.yaml`; callback implicit `<url public>/auth/github/callback` |
 | `APP_URL` | Environment (`.env`) | Webhook GitHub, ghidul `/docs` | Adresa publică; implicit `APP_HOST:APP_PORT` (ghidul: adresa cererii) |
 | `DATABASE_URL` | Environment (`.env`) | SQLAlchemy / Alembic | Adresă conexiune PostgreSQL |
 | `REDIS_URL` | Environment (`.env`) | RQ, Caching | Adresă conexiune Redis |
@@ -108,6 +109,9 @@ Rezultatele analizelor (lint, teste, complexitate, vulnerabilități dependențe
 - **Baza de date & Cache:** PostgreSQL 16+ și Redis 7+ (gestionate local sau prin `docker compose`).
 - **Sandbox:** Docker daemon local (`/var/run/docker.sock`) accesat securizat de worker.
 - **Frontend Assets:** Tailwind CSS și Chart.js livrate prin CDN; HTMX livrat prin CDN/local static.
+
+## Render
+`render.yaml` publică serviciul web (`python -m app.serve`: migrații, apoi `0.0.0.0:$PORT`), PostgreSQL și Key Value pe planul free. Worker-ul cu Docker nu rulează pe Render (Q-013); pornește doar dacă daemonul Docker și imaginea runner sunt disponibile.
 
 ## Boundaries
 1. **Host vs Sandbox Boundary:** Niciun cod din repository-urile utilizatorilor nu se execută direct pe mașina gazdă (D-002).

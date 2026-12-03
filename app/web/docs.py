@@ -14,7 +14,7 @@ def guide(
     user: User | None = Depends(optional_user),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    base_url = (settings.APP_URL or str(request.base_url)).rstrip("/")
+    base_url = settings.external_url or str(request.base_url).rstrip("/")
     return templates.TemplateResponse(
         request, "docs.html",
         {"user": user, "base_url": base_url,
